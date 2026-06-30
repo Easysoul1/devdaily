@@ -81,7 +81,7 @@ export function Hero() {
               Become a better
               <br />
               <span className="text-[#2563EB]">engineer</span>
-              {" "}in 10 minutes
+              {" "}in <span className="font-accent">10 minutes</span>
             </motion.h1>
 
             <motion.p

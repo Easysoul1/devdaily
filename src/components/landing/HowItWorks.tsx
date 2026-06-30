@@ -45,7 +45,7 @@ export function HowItWorks() {
             How it works
           </h2>
           <p className="text-lg text-[#A3A3A3] mt-4">
-            Five minutes to read. Five to understand. A lifetime of mastery.
+            Five minutes to read. Five to understand. <span className="font-accent">A lifetime of mastery.</span>
           </p>
         </div>
 
@@ -72,7 +72,7 @@ export function HowItWorks() {
               >
                 {/* Number circle */}
                 <div className="relative z-10 flex-shrink-0">
-                  <div className="w-10 h-10 rounded-full bg-white border border-[#E5E5E5] flex items-center justify-center text-xs font-bold text-[#FAFAFA] shadow-sm">
+                  <div className="w-10 h-10 rounded-full bg-accent border border-[#E5E5E5] flex items-center justify-center text-xs font-bold text-[#FAFAFA] shadow-sm">
                     {step.number}
                   </div>
                 </div>

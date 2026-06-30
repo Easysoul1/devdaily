@@ -60,7 +60,7 @@ export function Header() {
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center gap-3 shrink-0">
             <Link
-              href="/onboarding"
+              href="/login"
               className="text-sm font-medium text-[#A3A3A3] hover:text-[#FAFAFA] transition-colors"
             >
               Sign In
@@ -117,7 +117,7 @@ export function Header() {
               ))}
               <div className="pt-4 border-t border-white/10 flex flex-col gap-3">
                 <Link
-                  href="/onboarding"
+                  href="/login"
                   className="text-base font-medium text-[#A3A3A3] hover:text-[#FAFAFA]"
                   onClick={() => setMobileOpen(false)}
                 >

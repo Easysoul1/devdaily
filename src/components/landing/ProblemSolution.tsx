@@ -30,7 +30,7 @@ export function ProblemSolution() {
           <h2 className="text-4xl sm:text-5xl font-bold text-[#FAFAFA] tracking-tight">
             Information is abundant.
             <br />
-            <span className="text-[#A3A3A3]">Direction is not.</span>
+            <span className="text-[#A3A3A3] font-accent">Direction is not.</span>
           </h2>
           <p className="text-lg text-[#A3A3A3] mt-4">
             Developers face a flood of tutorials, courses, and content every day. The problem isn&apos;t access to information — it&apos;s knowing what matters and in what order.

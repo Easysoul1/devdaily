@@ -1,0 +1,226 @@
+// Prisma schema — DevDaily
+// 12 models: User, LearningPath, Concept, ConceptEdge, Lesson, UserLessonProgress,
+// XPTransaction, Achievement, UserAchievement, UserDailyStreak, Account, Session, VerificationToken
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Auth / User ────────────────────────────────────────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  name            String?
+  bio             String?
+  image           String?
+  passwordHash    String?
+  totalXP         Int      @default(0)
+  currentStreak   Int      @default(0)
+  longestStreak   Int      @default(0)
+  enrolledPathIds String? // JSON array of path IDs
+  dailyReminder   Boolean  @default(true)
+  emailDigest     Boolean  @default(false)
+  quizReminders   Boolean  @default(true)
+  streakAlerts    Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  accounts           Account[]
+  sessions           Session[]
+  lessonProgress     UserLessonProgress[]
+  xpTransactions     XPTransaction[]
+  achievements       UserAchievement[]
+  streakDays         UserDailyStreak[]
+
+  @@map("users")
+}
+
+// ─── Learning Content ───────────────────────────────────────────────────────
+
+model LearningPath {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+  color       String   // hex color (e.g. "#2563EB")
+  order       Int
+  createdAt   DateTime @default(now())
+
+  concepts Concept[]
+
+  @@map("learning_paths")
+}
+
+model Concept {
+  id          String   @id @default(cuid())
+  pathId      String
+  title       String
+  slug        String   @unique
+  order       Int
+  description String
+  createdAt   DateTime @default(now())
+
+  path          LearningPath   @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  lesson        Lesson?
+  outgoingEdges ConceptEdge[]  @relation("ConceptEdges_predecessor")
+  incomingEdges ConceptEdge[]  @relation("ConceptEdges_successor")
+
+  @@index([pathId, order])
+  @@map("concepts")
+}
+
+model ConceptEdge {
+  id            String @id @default(cuid())
+  predecessorId String
+  successorId   String
+
+  predecessor Concept @relation("ConceptEdges_predecessor", fields: [predecessorId], references: [id], onDelete: Cascade)
+  successor   Concept @relation("ConceptEdges_successor", fields: [successorId], references: [id], onDelete: Cascade)
+
+  @@unique([predecessorId, successorId])
+  @@map("concept_edges")
+}
+
+model Lesson {
+  id        String   @id @default(cuid())
+  conceptId String   @unique
+  order     Int
+  content   Json     // 8-section lesson content
+  quiz      Json     // 5 quiz questions
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  concept  Concept               @relation(fields: [conceptId], references: [id], onDelete: Cascade)
+  progress UserLessonProgress[]
+
+  @@map("lessons")
+}
+
+// ─── User Progress ──────────────────────────────────────────────────────────
+
+model UserLessonProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  completed   Boolean   @default(false)
+  quizScore   Int?
+  quizTotal   Int?
+  xpEarned    Int       @default(0)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@index([lessonId])
+  @@map("user_lesson_progress")
+}
+
+model XPTransaction {
+  id        String   @id @default(cuid())
+  userId    String
+  amount    Int
+  reason    String   // "lesson_complete" | "quiz_pass" | "achievement" | "streak_bonus"
+  reference String?  // optional ID of related lesson/achievement
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, createdAt])
+  @@map("xp_transactions")
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String
+  iconName    String   // lucide-react icon name
+  xpReward    Int      @default(0)
+  criteria    Json     // unlock criteria
+  order       Int
+  createdAt   DateTime @default(now())
+
+  userAchievements UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+  @@map("user_achievements")
+}
+
+model UserDailyStreak {
+  id     String   @id @default(cuid())
+  userId String
+  date   DateTime @db.Date
+  active Boolean  @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([userId, date])
+  @@map("user_daily_streaks")
+}

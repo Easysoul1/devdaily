@@ -1,113 +1,109 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { completeLesson } from "@/server/actions/progress";
 
-const sections = [
-  {
-    id: "problem",
-    title: "The Problem",
-    content:
-      "Imagine you're building a web application. You click a button, data needs to be fetched from a server, the DOM needs updating, and animations need to play — all at once. JavaScript runs on a single thread, so how does it handle all of this without blocking the entire page?\n\nWithout the event loop, every network request, timer, or user interaction would freeze the browser until it completes. This is the fundamental problem the event loop solves.",
-  },
-  {
-    id: "concept",
-    title: "The Concept",
-    content:
-      "The event loop is JavaScript's mechanism for handling asynchronous operations. Think of it like a restaurant: the call stack is the chef cooking one order at a time, the callback queue is the waiting orders, and the event loop is the waiter who checks if the chef is free and brings the next order.\n\nJavaScript executes code line by line (synchronous), but when it encounters an async operation like setTimeout or a fetch call, it delegates that work to the browser's Web APIs, registers a callback, and keeps running. Once the async operation completes, its callback gets queued. The event loop constantly checks if the call stack is empty and moves callbacks from the queue to the stack.",
-  },
-  {
-    id: "internals",
-    title: "How It Works Internally",
-    content:
-      "The event loop follows a specific order:\n\n1. Execute all synchronous code on the call stack.\n2. Process one macrotask from the macrotask queue (setTimeout, setInterval, I/O).\n3. Execute all microtasks in the microtask queue (Promise.then, queueMicrotask, MutationObserver).\n4. If the microtask queue adds more microtasks, keep processing until empty.\n5. Re-render the UI if needed.\n6. Repeat from step 2.\n\nThis is why Promise callbacks execute before setTimeout callbacks — microtasks have higher priority than macrotasks.",
-  },
-  {
-    id: "production",
-    title: "In Production",
-    content:
-      "Companies leverage the event loop for performance-critical applications:\n\n- Netflix uses requestIdleCallback to defer non-urgent analytics, keeping UI responsive.\n- Figma splits heavy computation into microtasks to maintain smooth rendering.\n- Vercel's Next.js uses the event loop to schedule hydration and prefetching intelligently.\n- Slack schedules message processing across microtask boundaries to keep typing responsive.\n\nUnderstanding the event loop helps you write non-blocking code, avoid common performance pitfalls, and build applications that feel instant.",
-  },
-  {
-    id: "mistakes",
-    title: "Common Mistakes",
-    content:
-      "1. Blocking the event loop with synchronous CPU-heavy operations (stuck UI).\n2. Not realizing Promise.then runs before setTimeout.\n3. Assuming setTimeout(fn, 0) runs immediately — it runs after all pending work.\n4. Creating microtask infinite loops that starve the event loop.\n5. Putting too much work in requestAnimationFrame callbacks.\n6. Not understanding that async/await still runs on the event loop — it doesn't create threads.",
-  },
-  {
-    id: "interview",
-    title: "Interview Questions",
-    content:
-      "Q: What is the difference between the call stack and the task queue?\nA: The call stack tracks function execution in LIFO order. The task queue holds callbacks from async operations, which the event loop moves to the call stack when it's empty.\n\nQ: What order will these log? console.log('1'); setTimeout(() => console.log('2'), 0); Promise.resolve().then(() => console.log('3')); console.log('4');\nA: 1, 4, 3, 2. Synchronous logs run first, then microtask (Promise), then macrotask (setTimeout).\n\nQ: What happens when a Promise resolves inside a microtask?\nA: The new .then callback is added to the microtask queue. The event loop will process it before moving to the next macrotask.",
-  },
+export default function LessonPageWrapper() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
+      </div>
+    }>
+      <LessonPage />
+    </Suspense>
+  );
+}
+
+interface LessonData {
+  id: string;
+  conceptId: string;
+  order: number;
+  content: {
+    problem: string;
+    concept: string;
+    internals: string;
+    production: string;
+    mistakes: string;
+    interview: string;
+    summary: string;
+  };
+  quiz: {
+    question: string;
+    options: string[];
+    correct: number;
+  }[];
+  concept: {
+    id: string;
+    title: string;
+    slug: string;
+    path: { id: string; title: string; slug: string };
+  };
+  progress: { completed: boolean; quizScore: number | null; quizTotal: number | null } | null;
+}
+
+const sectionMap: { id: string; title: string }[] = [
+  { id: "problem", title: "The Problem" },
+  { id: "concept", title: "The Concept" },
+  { id: "internals", title: "How It Works Internally" },
+  { id: "production", title: "In Production" },
+  { id: "mistakes", title: "Common Mistakes" },
+  { id: "interview", title: "Interview Perspective" },
 ];
 
-const quizQuestions = [
-  {
-    question: "What is the primary purpose of the event loop?",
-    options: [
-      "To execute all code in parallel",
-      "To manage asynchronous operations on a single thread without blocking",
-      "To compile JavaScript into machine code",
-      "To handle memory allocation",
-    ],
-    correct: 1,
-  },
-  {
-    question: "Which queue has higher priority?",
-    options: [
-      "Macrotask queue",
-      "Microtask queue",
-      "Both have equal priority",
-      "Callback queue",
-    ],
-    correct: 1,
-  },
-  {
-    question: "What will be logged first? setTimeout(() => log('A'), 0); Promise.resolve().then(() => log('B'));",
-    options: [
-      "A",
-      "B",
-      "A then B",
-      "It depends on the runtime",
-    ],
-    correct: 1,
-  },
-  {
-    question: "Which of these is a microtask source?",
-    options: [
-      "setTimeout",
-      "setInterval",
-      "Promise.then",
-      "DOM events",
-    ],
-    correct: 2,
-  },
-  {
-    question: "What happens if the microtask queue keeps getting new items?",
-    options: [
-      "The event loop skips microtasks for that cycle",
-      "The macrotask queue is processed first instead",
-      "Microtasks are processed until the queue is empty, potentially delaying macrotasks",
-      "An error is thrown to prevent infinite loops",
-    ],
-    correct: 2,
-  },
-];
+function LessonPage() {
+  const searchParams = useSearchParams();
+  const lessonIdParam = searchParams.get("id");
 
-export default function LessonPage() {
+  const [lesson, setLesson] = useState<LessonData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [currentSection, setCurrentSection] = useState(0);
   const [completed, setCompleted] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<number, number>>({});
   const [showResults, setShowResults] = useState(false);
-  const [aiMode, setAiMode] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [completionResult, setCompletionResult] = useState<{
+    xpEarned: number;
+    quizScore: number;
+    quizTotal: number;
+    currentStreak: number;
+  } | null>(null);
 
-  const isLastSection = currentSection === sections.length - 1;
-  const isQuizSection = currentSection === sections.length - 1;
+  const [aiMode, setAiMode] = useState<string | null>(null);
+  const [aiQuestion, setAiQuestion] = useState("");
+  const [aiResponse, setAiResponse] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const aiInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const url = lessonIdParam ? `/api/lesson?id=${lessonIdParam}` : "/api/lesson";
+    fetch(url)
+      .then((r) => {
+        if (!r.ok) throw new Error("Lesson not found");
+        return r.json();
+      })
+      .then((data: LessonData) => {
+        setLesson(data);
+        if (data.progress?.completed) setCompleted(true);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError("Lesson not available. Please select a concept from your dashboard.");
+        setLoading(false);
+      });
+  }, [lessonIdParam]);
+
+  const isLastSection = currentSection === sectionMap.length - 1;
+  const currentContent = lesson?.content as Record<string, string> | undefined;
 
   const handleNext = () => {
-    if (currentSection < sections.length - 1) {
+    if (currentSection < sectionMap.length - 1) {
       setCurrentSection((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -124,43 +120,154 @@ export default function LessonPage() {
     setQuizAnswers((prev) => ({ ...prev, [questionIdx]: optionIdx }));
   };
 
-  const correctCount = quizQuestions.filter(
-    (q, i) => quizAnswers[i] === q.correct
-  ).length;
-  const allAnswered = Object.keys(quizAnswers).length === quizQuestions.length;
+  const correctCount = lesson
+    ? lesson.quiz.filter((q, i) => quizAnswers[i] === q.correct).length
+    : 0;
+  const allAnswered = lesson && Object.keys(quizAnswers).length === lesson.quiz.length;
 
-  const section = sections[currentSection];
+  const handleComplete = useCallback(async () => {
+    if (!lesson || submitting) return;
+    setSubmitting(true);
+
+    const form = new FormData();
+    form.set("lessonId", lesson.id);
+    if (allAnswered) {
+      form.set("quizAnswers", JSON.stringify(quizAnswers));
+    }
+
+    const result = await completeLesson(form);
+    setSubmitting(false);
+
+    if (result.error) {
+      if (result.error === "Lesson already completed") {
+        setCompleted(true);
+        return;
+      }
+      return;
+    }
+
+    if (result.success) {
+      setCompleted(true);
+      setShowResults(true);
+      setCompletionResult({
+        xpEarned: result.xpEarned || 0,
+        quizScore: result.quizScore || 0,
+        quizTotal: result.quizTotal || 0,
+        currentStreak: result.currentStreak || 0,
+      });
+    }
+  }, [lesson, submitting, allAnswered, quizAnswers]);
+
+  const handleAskAI = useCallback(async () => {
+    if (!lesson || !aiQuestion.trim() || aiLoading) return;
+
+    setAiLoading(true);
+    setAiResponse("");
+
+    try {
+      const res = await fetch("/api/ai/tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lessonId: lesson.id,
+          question: aiQuestion,
+          mode: aiMode,
+        }),
+      });
+
+      if (!res.ok) {
+        setAiResponse("Sorry, the AI tutor is currently unavailable.");
+        setAiLoading(false);
+        return;
+      }
+
+      const reader = res.body?.getReader();
+      if (!reader) {
+        setAiResponse("Sorry, unable to read response.");
+        setAiLoading(false);
+        return;
+      }
+
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        setAiResponse((prev) => prev + decoder.decode(value, { stream: true }));
+      }
+    } catch {
+      setAiResponse("Sorry, the AI tutor encountered an error.");
+    }
+
+    setAiLoading(false);
+  }, [lesson, aiQuestion, aiMode, aiLoading]);
+
+  const openAITutor = (mode: string) => {
+    setAiMode(aiMode === mode ? null : mode);
+    setAiResponse("");
+    setAiQuestion("");
+    setTimeout(() => aiInputRef.current?.focus(), 100);
+  };
+
+  const section = sectionMap[currentSection];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
+      </div>
+    );
+  }
+
+  if (error || !lesson) {
+    return (
+      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-[#64748b] mb-4">{error || "Lesson not found"}</p>
+          <Link
+            href="/dashboard"
+            className="px-6 py-3 rounded-xl bg-[#6366F1] text-white font-semibold text-sm"
+          >
+            Back to Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
-      {/* Top progress bar */}
-      <div className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-[#E5E5E5]">
+    <div className="min-h-screen bg-[#08090e]">
+      <div className="fixed top-0 left-0 right-0 z-40 bg-[#0f1117]/90 backdrop-blur-md border-b border-[#1e2030]">
         <div className="max-w-4xl mx-auto px-4 sm:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16">
-            <Link href="/dashboard" className="flex items-center gap-2 text-sm text-[#737373] hover:text-[#171717] transition-colors">
+            <Link href="/dashboard" className="flex items-center gap-2 text-sm text-[#64748b] hover:text-[#e2e8f0] transition-colors">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
               </svg>
               Back
             </Link>
 
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-[#171717] font-semibold">{currentSection + 1}</span>
-              <span className="text-[#737373]">/ {sections.length}</span>
+            <div className="hidden sm:flex items-center gap-3">
+              <span className="text-xs text-[#64748b] font-medium">{lesson.concept.path.title} Path</span>
+              <span className="text-[#1e2030]">|</span>
+              <span className="text-xs text-[#64748b]">{lesson.concept.title}</span>
             </div>
 
-            {/* Section dots */}
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-[#e2e8f0] font-semibold">{currentSection + 1}</span>
+              <span className="text-[#64748b]">/ {sectionMap.length}</span>
+            </div>
+
             <div className="hidden sm:flex items-center gap-1.5">
-              {sections.map((_, i) => (
+              {sectionMap.map((_, i) => (
                 <button
                   key={i}
                   onClick={() => setCurrentSection(i)}
                   className={`w-2 h-2 rounded-full transition-all ${
                     i === currentSection
-                      ? "bg-[#171717] w-5"
+                      ? "bg-[#6366F1] w-5"
                       : i < currentSection
-                      ? "bg-[#171717]/40"
-                      : "bg-[#E5E5E5]"
+                      ? "bg-[#6366F1]/40"
+                      : "bg-[#1e2030]"
                   }`}
                 />
               ))}
@@ -168,21 +275,17 @@ export default function LessonPage() {
 
             <div className="w-16" />
           </div>
-          {/* Thin progress line */}
-          <div className="h-0.5 bg-[#E5E5E5]">
+          <div className="h-0.5 bg-[#1e2030]">
             <motion.div
-              className="h-full bg-[#171717]"
+              className="h-full bg-gradient-to-r from-[#6366F1] to-[#818cf8]"
               initial={{ width: "0%" }}
-              animate={{
-                width: `${((currentSection + 1) / sections.length) * 100}%`,
-              }}
+              animate={{ width: `${((currentSection + 1) / sectionMap.length) * 100}%` }}
               transition={{ duration: 0.4 }}
             />
           </div>
         </div>
       </div>
 
-      {/* Main content */}
       <div className="pt-20 sm:pt-24 pb-20">
         <div className="max-w-3xl mx-auto px-4 sm:px-8">
           <AnimatePresence mode="wait">
@@ -192,76 +295,72 @@ export default function LessonPage() {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               transition={{ type: "spring", stiffness: 150, damping: 20 }}
-              className="bg-white rounded-2xl p-8 sm:p-12 shadow-sm border border-[#E5E5E5]"
+              className="bg-[#11131a] rounded-2xl p-8 sm:p-12 border border-[#1e2030]"
             >
-              {/* Section number */}
-              <span className="text-xs font-semibold tracking-widest text-[#737373] uppercase mb-4 block">
-                Section {currentSection + 1} of {sections.length}
+              <span className="text-xs font-semibold tracking-widest text-[#6366F1] uppercase mb-4 block">
+                {section.title}
               </span>
 
-              {/* Section title */}
-              <h2 className="text-3xl sm:text-4xl font-bold text-[#171717] mb-8">
+              <h2 className="text-3xl sm:text-4xl font-bold text-[#f1f5f9] mb-8 tracking-tight">
                 {section.title}
               </h2>
 
-              {/* Content */}
-              <div className="space-y-5 text-base sm:text-lg text-[#525252] leading-[1.8]">
-                {section.content.split("\n\n").map((para, i) => (
-                  <motion.p
-                    key={i}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                  >
-                    {para.split("\n").map((line, j) => (
-                      <span key={j}>
-                        {line}
-                        {j < para.split("\n").length - 1 && <br />}
-                      </span>
-                    ))}
-                  </motion.p>
-                ))}
-              </div>
+              {currentContent && (
+                <div className="space-y-5 text-base sm:text-lg text-[#94a3b8] leading-[1.8]">
+                  {(currentContent[section.id] || "").split("\n\n").map((para, i) => (
+                    <motion.p
+                      key={i}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.1 }}
+                    >
+                      {para}
+                    </motion.p>
+                  ))}
+                </div>
+              )}
 
-              {/* Quiz section */}
-              {isQuizSection && (
-                <div className="mt-10 pt-8 border-t border-[#E5E5E5]">
-                  <h3 className="text-xl font-bold text-[#171717] mb-2">
+              {isLastSection && (
+                <div className="mt-10 pt-8 border-t border-[#1e2030]">
+                  <h3 className="text-xl font-bold text-[#f1f5f9] mb-2 tracking-tight">
                     Quick Quiz
                   </h3>
-                  <p className="text-sm text-[#737373] mb-8">
+                  <p className="text-sm text-[#64748b] mb-8">
                     Answer all 5 questions to check your understanding.
                   </p>
 
                   <div className="space-y-8">
-                    {quizQuestions.map((q, qi) => (
+                    {lesson.quiz.map((q, qi) => (
                       <div key={qi}>
-                        <p className="font-semibold text-[#171717] mb-3">
+                        <p className="font-semibold text-[#e2e8f0] mb-3">
                           {qi + 1}. {q.question}
                         </p>
                         <div className="space-y-2">
                           {q.options.map((opt, oi) => {
                             const isSelected = quizAnswers[qi] === oi;
                             const isCorrect = q.correct === oi;
-                            const showResult = showResults;
+                            const showResultState = showResults || completed;
 
-                            let bg = "bg-[#F5F5F7] hover:bg-[#EEEEF0] border-transparent";
-                            if (showResult && isCorrect) bg = "bg-[#F0FDF4] border-[#16A34A]";
-                            else if (showResult && isSelected && !isCorrect) bg = "bg-[#FEF2F2] border-[#DC2626]";
-                            else if (isSelected) bg = "bg-[#F5F5F7] border-[#171717]";
+                            let borderStyle = "border-[#1e2030]";
+                            let bgStyle = "bg-[#161a25] hover:bg-[#1a1f2e]";
+                            if (showResultState && isCorrect) { borderStyle = "border-[#22c55e]"; bgStyle = "bg-[#22c55e]/10"; }
+                            else if (showResultState && isSelected && !isCorrect) { borderStyle = "border-[#ef4444]"; bgStyle = "bg-[#ef4444]/10"; }
+                            else if (isSelected) { borderStyle = "border-[#6366F1]"; bgStyle = "bg-[#6366F1]/10"; }
 
                             return (
                               <motion.button
                                 key={oi}
-                                onClick={() => !showResults && handleQuizAnswer(qi, oi)}
-                                className={`w-full text-left p-3.5 rounded-xl border text-sm transition-all ${bg}`}
+                                onClick={() => !showResultState && handleQuizAnswer(qi, oi)}
+                                className={`w-full text-left p-3.5 rounded-xl border text-sm transition-all ${borderStyle} ${bgStyle}`}
                                 whileHover={{ x: 2 }}
                                 whileTap={{ scale: 0.99 }}
                               >
-                                <span className="text-[#737373] mr-2">
+                                <span className="text-[#475569] mr-2">
                                   {String.fromCharCode(65 + oi)}.
                                 </span>
-                                {opt}
+                                <span className={isSelected ? "text-[#e2e8f0]" : "text-[#94a3b8]"}>
+                                  {opt}
+                                </span>
                               </motion.button>
                             );
                           })}
@@ -270,11 +369,11 @@ export default function LessonPage() {
                     ))}
                   </div>
 
-                  {!showResults ? (
+                  {!showResults && !completed ? (
                     <motion.button
-                      onClick={() => allAnswered && setShowResults(true)}
+                      onClick={() => setShowResults(true)}
                       disabled={!allAnswered}
-                      className="mt-8 px-8 py-3.5 rounded-xl bg-[#171717] text-white font-semibold text-base disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+                      className="mt-8 px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#818cf8] text-white font-semibold text-base disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/30"
                       whileHover={allAnswered ? { scale: 1.02 } : {}}
                       whileTap={allAnswered ? { scale: 0.97 } : {}}
                     >
@@ -284,17 +383,17 @@ export default function LessonPage() {
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-8 p-6 rounded-xl bg-[#F5F5F7]"
+                      className="mt-8 p-6 rounded-xl bg-[#161a25] border border-[#1e2030]"
                     >
                       <div className="flex items-center gap-3 mb-2">
-                        <div className="w-8 h-8 rounded-full bg-[#171717] flex items-center justify-center text-white text-xs font-bold">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-indigo-500/20">
                           {correctCount}
                         </div>
                         <div>
-                          <span className="font-bold text-[#171717]">
-                            {correctCount}/{quizQuestions.length} correct
+                          <span className="font-bold text-[#f1f5f9]">
+                            {correctCount}/{lesson.quiz.length} correct
                           </span>
-                          <span className="text-[#737373] text-sm ml-2">
+                          <span className="text-[#64748b] text-sm ml-2">
                             +{correctCount * 4} XP
                           </span>
                         </div>
@@ -302,18 +401,13 @@ export default function LessonPage() {
                     </motion.div>
                   )}
 
-                  {/* Summary section */}
-                  <div className="mt-10 pt-8 border-t border-[#E5E5E5]">
-                    <h3 className="text-xl font-bold text-[#171717] mb-4">
+                  <div className="mt-10 pt-8 border-t border-[#1e2030]">
+                    <h3 className="text-xl font-bold text-[#f1f5f9] mb-4 tracking-tight">
                       One Minute Summary
                     </h3>
-                    <div className="p-6 rounded-xl bg-[#F5F5F7] border border-[#E5E5E5]">
-                      <p className="text-[#525252] leading-relaxed">
-                        The event loop is JavaScript&apos;s way of handling async operations on a single thread. 
-                        It continuously checks if the call stack is empty, then moves pending callbacks from 
-                        the microtask queue (Promise.then) and macrotask queue (setTimeout) to the stack. 
-                        Microtasks always run before macrotasks. Understanding this order is crucial for 
-                        writing predictable, non-blocking JavaScript.
+                    <div className="p-6 rounded-xl bg-[#161a25] border border-[#1e2030]">
+                      <p className="text-[#94a3b8] leading-relaxed">
+                        {currentContent?.summary || "No summary available."}
                       </p>
                     </div>
                   </div>
@@ -322,12 +416,11 @@ export default function LessonPage() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Navigation */}
           <div className="flex items-center justify-between mt-8">
             <motion.button
               onClick={handlePrev}
               disabled={currentSection === 0}
-              className="px-6 py-3 rounded-xl text-sm font-medium text-[#737373] hover:text-[#171717] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              className="px-6 py-3 rounded-xl text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               whileHover={{ x: -2 }}
               whileTap={{ scale: 0.97 }}
             >
@@ -337,7 +430,7 @@ export default function LessonPage() {
             {!isLastSection ? (
               <motion.button
                 onClick={handleNext}
-                className="px-6 py-3 rounded-xl bg-[#171717] text-white font-medium text-sm shadow-sm"
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#818cf8] text-white font-medium text-sm shadow-lg shadow-indigo-500/30"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
               >
@@ -345,36 +438,47 @@ export default function LessonPage() {
               </motion.button>
             ) : (
               <motion.button
-                onClick={() => setCompleted(true)}
-                className="px-6 py-3 rounded-xl bg-[#16A34A] text-white font-semibold text-sm shadow-sm"
+                onClick={handleComplete}
+                disabled={completed || submitting}
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#22c55e] to-[#4ade80] text-white font-semibold text-sm shadow-lg shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
               >
-                {completed ? "\u2713 Completed" : "Mark Complete"}
+                {submitting ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+                ) : completed ? (
+                  "\u2713 Completed"
+                ) : (
+                  "Mark Complete"
+                )}
               </motion.button>
             )}
           </div>
         </div>
       </div>
 
-      {/* AI Tutor FABs */}
-      <div className="fixed bottom-6 right-6 flex flex-col gap-3">
-        <motion.button
-          onClick={() => setAiMode(aiMode === "simple" ? null : "simple")}
-          className="px-5 py-3 rounded-xl bg-white shadow-lg border border-[#E5E5E5] text-sm font-medium text-[#171717] hover:shadow-xl transition-shadow"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          {aiMode === "simple" ? "\u2715 Close" : "Explain Like I'm 12"}
-        </motion.button>
-        <motion.button
-          onClick={() => setAiMode(aiMode === "deep" ? null : "deep")}
-          className="px-5 py-3 rounded-xl bg-white shadow-lg border border-[#E5E5E5] text-sm font-medium text-[#171717] hover:shadow-xl transition-shadow"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          {aiMode === "deep" ? "\u2715 Close" : "Go Deeper"}
-        </motion.button>
+      {/* AI Tutor */}
+      <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-30">
+        {!aiMode && (
+          <>
+            <motion.button
+              onClick={() => openAITutor("simple")}
+              className="px-5 py-3 rounded-xl bg-[#11131a] shadow-lg border border-[#1e2030] text-sm font-medium text-[#e2e8f0] hover:border-[#6366F1]/30 transition-colors"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              Explain Like I&apos;m 12
+            </motion.button>
+            <motion.button
+              onClick={() => openAITutor("deep")}
+              className="px-5 py-3 rounded-xl bg-[#11131a] shadow-lg border border-[#1e2030] text-sm font-medium text-[#e2e8f0] hover:border-[#6366F1]/30 transition-colors"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              Go Deeper
+            </motion.button>
+          </>
+        )}
 
         <AnimatePresence>
           {aiMode && (
@@ -382,66 +486,85 @@ export default function LessonPage() {
               initial={{ opacity: 0, y: 10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="w-72 p-4 rounded-xl bg-[#171717] text-white text-sm shadow-2xl"
+              className="w-80 p-4 rounded-xl bg-[#161a25] border border-[#1e2030] shadow-2xl"
             >
-              {aiMode === "simple" ? (
-                <p className="leading-relaxed text-[#D4D4D4]">
-                  The event loop is like a restaurant with one chef. The chef cooks one order at a time (call stack).
-                  When someone needs something that takes time (like toasting bread), the chef puts it on a counter 
-                  (Web API) and keeps cooking. When the bread is done, the chef finishes the current dish first, 
-                  then serves the toast. The event loop is the waiter checking if the chef is free.
-                </p>
-              ) : (
-                <p className="leading-relaxed text-[#D4D4D4]">
-                  The event loop implements a finite state machine with distinct phases: timers, I/O callbacks, 
-                  idle/prepare, poll, check (setImmediate), and close callbacks. Between each phase, microtasks 
-                  are drained. The V8 engine exposes this through Isolate::RunMicrotasks. The key insight is that 
-                  user-visible rendering happens after microtask processing but before the next macrotask, which 
-                  is why layout thrashing occurs when you read/write DOM in a loop.
-                </p>
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-xs font-semibold text-[#6366F1] uppercase tracking-wider">
+                  AI Tutor — {aiMode === "simple" ? "Simple" : "Deep"}
+                </span>
+                <button
+                  onClick={() => { setAiMode(null); setAiResponse(""); setAiQuestion(""); }}
+                  className="text-[#64748b] hover:text-[#e2e8f0] transition-colors"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              {aiResponse && (
+                <div className="mb-3 p-3 rounded-lg bg-[#11131a] text-sm text-[#94a3b8] leading-relaxed max-h-40 overflow-y-auto">
+                  {aiResponse}
+                </div>
               )}
+
+              <div className="flex gap-2">
+                <input
+                  ref={aiInputRef}
+                  type="text"
+                  value={aiQuestion}
+                  onChange={(e) => setAiQuestion(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") handleAskAI(); }}
+                  placeholder="Ask about this concept..."
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#11131a] border border-[#1e2030] text-sm text-[#e2e8f0] placeholder-[#475569] focus:outline-none focus:border-[#6366F1]/50"
+                />
+                <button
+                  onClick={handleAskAI}
+                  disabled={aiLoading || !aiQuestion.trim()}
+                  className="px-3 py-2 rounded-lg bg-[#6366F1] text-white text-sm font-medium disabled:opacity-50"
+                >
+                  {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ask"}
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      {/* Completion overlay */}
       <AnimatePresence>
         {completed && (
           <motion.div
-            className="fixed inset-0 z-50 bg-black/20 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="bg-white rounded-2xl p-8 sm:p-10 max-w-md w-full text-center shadow-2xl"
+              className="bg-[#11131a] rounded-2xl p-8 sm:p-10 max-w-md w-full text-center border border-[#1e2030] shadow-2xl"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
             >
-              <div className="w-16 h-16 rounded-full bg-[#16A34A] flex items-center justify-center mx-auto mb-6">
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#22c55e] to-[#4ade80] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-green-500/30">
                 <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h3 className="text-2xl font-bold text-[#171717] mb-2">
-                Lesson Complete!
-              </h3>
-              <p className="text-[#737373] mb-2">
-                You earned <span className="font-semibold text-[#171717]">+10 XP</span> for today.
+              <h3 className="text-2xl font-bold text-[#f1f5f9] mb-2">Lesson Complete!</h3>
+              <p className="text-[#64748b] mb-2">
+                You earned <span className="font-semibold text-[#818cf8]">+{completionResult?.xpEarned || 10} XP</span> for today.
               </p>
-              <p className="text-xs text-[#737373] mb-8">
-                Streak: 12 days &middot; Come back tomorrow for your next concept.
-              </p>
-              <div className="flex flex-col gap-3">
-                <Link
-                  href="/dashboard"
-                  className="w-full py-3.5 rounded-xl bg-[#171717] text-white font-semibold shadow-sm"
-                >
-                  Back to Dashboard
-                </Link>
-              </div>
+              {completionResult && (
+                <p className="text-xs text-[#475569] mb-8">
+                  {completionResult.quizScore}/{completionResult.quizTotal} quiz correct &middot; Streak: {completionResult.currentStreak} days
+                </p>
+              )}
+              <Link
+                href="/dashboard"
+                className="block w-full py-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#818cf8] text-white font-semibold shadow-lg shadow-indigo-500/30"
+              >
+                Back to Dashboard
+              </Link>
             </motion.div>
           </motion.div>
         )}

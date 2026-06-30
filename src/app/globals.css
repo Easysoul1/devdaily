@@ -14,9 +14,10 @@
   --color-muted: #737373;
   --color-card: #FFFFFF;
 
-  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DynaPuff", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Rubik Maps", ui-serif, serif;
+  --font-accent: "Petit Formal Script", ui-serif, serif;
 }
 
 :root {

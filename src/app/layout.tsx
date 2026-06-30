@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { Outfit, JetBrains_Mono, Rubik_Maps } from "next/font/google";
+import { DynaPuff, JetBrains_Mono, Rubik_Maps, Petit_Formal_Script } from "next/font/google";
 import "./globals.css";
 
-const outfit = Outfit({
+const dynaPuff = DynaPuff({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  weight: ["400", "500", "600", "700"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -19,6 +20,13 @@ const rubikMaps = Rubik_Maps({
   variable: "--font-display",
   weight: "400",
   display: "swap",
+});
+
+const petitFormalScript = Petit_Formal_Script({
+  subsets: ["latin"],
+  variable: "--font-accent",
+  display: "swap",
+  weight: "400",
 });
 
 export const metadata: Metadata = {
@@ -41,7 +49,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${jetbrainsMono.variable} ${rubikMaps.variable} h-full antialiased`}
+      className={`${dynaPuff.variable} ${jetbrainsMono.variable} ${rubikMaps.variable} ${petitFormalScript.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
