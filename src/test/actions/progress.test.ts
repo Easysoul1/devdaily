@@ -26,16 +26,23 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
 import { auth } from "@/auth"
 import { prisma } from "@/server/db"
 
-const mockSession = { user: { id: "user-1", email: "test@test.com", name: "Test" } }
+// `auth` has overloaded signatures (session getter + middleware wrapper), so
+// vi.mocked() picks the wrong overload. Cast to the session-getter shape used here.
+const mockAuth = auth as unknown as ReturnType<typeof vi.fn>
+
+const mockSession = {
+  user: { id: "user-1", email: "test@test.com", name: "Test" },
+  expires: "2099-01-01T00:00:00.000Z",
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(auth).mockResolvedValue(mockSession)
+  mockAuth.mockResolvedValue(mockSession)
 })
 
 describe("completeLesson", () => {
   it("returns error for unauthorized users", async () => {
-    vi.mocked(auth).mockResolvedValue(null)
+    mockAuth.mockResolvedValue(null)
 
     const { completeLesson } = await import("@/server/actions/progress")
     const form = new FormData()
@@ -106,13 +113,15 @@ describe("enrollPath", () => {
         createdAt: new Date(),
         updatedAt: new Date(),
       })
+      // Second call is checkAchievements' query, which includes the
+      // lessonProgress relation — not part of the base User return type.
       .mockResolvedValueOnce({
         id: "user-1",
         totalXP: 0,
         currentStreak: 0,
         enrolledPathIds: null,
         lessonProgress: [],
-      })
+      } as never)
     vi.mocked(prisma.userAchievement.findMany).mockResolvedValue([])
     vi.mocked(prisma.achievement.findMany).mockResolvedValue([])
 

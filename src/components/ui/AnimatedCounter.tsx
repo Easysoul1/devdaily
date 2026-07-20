@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useInView, useSpring, useTransform } from "framer-motion";
+import { useInView, useSpring, useTransform } from "framer-motion";
 import { useEffect, useState } from "react";
 
 interface AnimatedCounterProps {

@@ -35,11 +35,18 @@ vi.mock("bcryptjs", async () => {
 
 import { auth } from "@/auth"
 
-const mockSession = { user: { id: "user-1", email: "test@test.com", name: "Test" } }
+// `auth` has overloaded signatures (session getter + middleware wrapper), so
+// vi.mocked() picks the wrong overload. Cast to the session-getter shape used here.
+const mockAuth = auth as unknown as ReturnType<typeof vi.fn>
+
+const mockSession = {
+  user: { id: "user-1", email: "test@test.com", name: "Test" },
+  expires: "2099-01-01T00:00:00.000Z",
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(auth).mockResolvedValue(mockSession)
+  mockAuth.mockResolvedValue(mockSession)
 })
 
 describe("changePassword", () => {

@@ -353,25 +353,24 @@ export const Calendar = ({
   );
   const dimensions = CALENDAR_DIMENSIONS[size];
 
-  // Focus management
-  useEffect(() => {
+  // Focus management — keep focusedDate valid for the current month by adjusting
+  // state during render (React's recommended alternative to a syncing effect).
+  const desiredFocusDate = (() => {
     if (
       selectedDate &&
       isSameMonth(selectedDate, currentMonth) &&
-      !(disabled?.(selectedDate) ?? false) &&
-      !isSameDay(selectedDate, focusedDate)
+      !(disabled?.(selectedDate) ?? false)
     ) {
-      setFocusedDate(selectedDate);
-      return;
+      return selectedDate;
     }
     const focusOk =
       isSameMonth(focusedDate, currentMonth) &&
       !(disabled?.(focusedDate) ?? false);
-    if (!focusOk) {
-      const next = resolveFocusableDate(currentMonth, selectedDate, disabled);
-      if (!isSameDay(next, focusedDate)) setFocusedDate(next);
-    }
-  }, [currentMonth, disabled, focusedDate, selectedDate]);
+    return focusOk ? focusedDate : resolveFocusableDate(currentMonth, selectedDate, disabled);
+  })();
+  if (!isSameDay(desiredFocusDate, focusedDate)) {
+    setFocusedDate(desiredFocusDate);
+  }
 
   useEffect(() => {
     if (!shouldRestoreFocus || typeof window === "undefined") return;

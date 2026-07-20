@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface Particle {
   color: string;
@@ -58,7 +58,7 @@ export function SpaceBackground({
   const animationRef = useRef<number | null>(null);
   const [resolvedColor, setResolvedColor] = useState<string | undefined>(undefined);
 
-  const detectBackgroundColor = () => {
+  const detectBackgroundColor = useCallback(() => {
     if (backgroundColor && backgroundColor !== "transparent") return backgroundColor;
 
     const candidates = [document.body, document.documentElement];
@@ -79,13 +79,15 @@ export function SpaceBackground({
 
     const media = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
     return media && media.matches ? "black" : "white";
-  };
+  }, [backgroundColor]);
+
+  // When a color is passed explicitly, use it directly; otherwise fall back to
+  // the auto-detected contrast color resolved by the effect below.
+  const effectiveColor = particleColor ?? resolvedColor;
 
   useEffect(() => {
-    if (particleColor) {
-      setResolvedColor(particleColor);
-      return;
-    }
+    // Explicit color needs no detection.
+    if (particleColor) return;
 
     const setContrast = () => {
       let bg = detectBackgroundColor();
@@ -122,14 +124,14 @@ export function SpaceBackground({
       if (media && media.removeEventListener) media.removeEventListener("change", onMedia);
       mo.disconnect();
     };
-  }, [particleColor, backgroundColor]);
+  }, [particleColor, backgroundColor, detectBackgroundColor]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    if (!resolvedColor) return;
+    if (!effectiveColor) return;
 
     let ratio = window.innerHeight < 400 ? 0.6 : 1;
     const state = {
@@ -147,7 +149,7 @@ export function SpaceBackground({
 
     const createParticle = () => {
       state.particles.push({
-        color: resolvedColor,
+        color: effectiveColor,
         radius: Math.random() * 5,
         x: Math.cos(Math.random() * 7 + Math.PI) * state.r,
         y: Math.sin(Math.random() * 7 + Math.PI) * state.r,
@@ -205,7 +207,7 @@ export function SpaceBackground({
       window.removeEventListener("resize", handleResize);
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
-  }, [particleCount, resolvedColor]);
+  }, [particleCount, effectiveColor]);
 
   return (
     <canvas

@@ -1,9 +1,25 @@
+/**
+ * DevDaily database seed.
+ *
+ * Seeds the *structure* of the product from prisma/curriculum.ts (learning
+ * paths, concepts, the prerequisite graph, and achievements), then generates
+ * real lesson content for every concept via the AI pipeline (Google Gemini).
+ *
+ * There is intentionally no placeholder/demo lesson content: a lesson only
+ * exists once it has been generated properly. If content generation is not
+ * configured or fails, the seed aborts loudly rather than inserting filler.
+ *
+ * Requires GOOGLE_GENERATIVE_AI_API_KEY in the environment.
+ * Run with: npm run db:seed
+ */
+
 import { PrismaClient } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import pg from "pg"
 import { z } from "zod"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { generateObject } from "ai"
+import { pathsData, achievementsData } from "./curriculum"
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
 const adapter = new PrismaPg(pool)
@@ -31,143 +47,22 @@ const lessonContentSchema = z.object({
 })
 type LessonContent = z.infer<typeof lessonContentSchema>
 
-/* ─── Static Data ────────────────────────────────────────────── */
+/* ─── Lesson Content Generation ──────────────────────────────── */
 
-const pathsData = [
-  {
-    slug: "frontend",
-    title: "Frontend",
-    description:
-      "Master browser internals, React, rendering, and modern frontend systems.",
-    color: "#2563EB",
-    order: 1,
-    concepts: [
-      { title: "Internet Fundamentals", slug: "internet-fundamentals", order: 1, description: "How data travels across networks — IP, TCP, DNS, and the request-response cycle." },
-      { title: "Browser Architecture", slug: "browser-architecture", order: 2, description: "The multi-process architecture of modern browsers — rendering, GPU, network, and storage processes." },
-      { title: "HTML & CSS", slug: "html-css", order: 3, description: "Semantic markup, box model, specificity, layout systems, and the cascade that styles the web." },
-      { title: "DOM & Event Loop", slug: "dom-event-loop", order: 4, description: "How the Document Object Model represents page structure and JavaScript's single-threaded event loop processes tasks." },
-      { title: "Rendering", slug: "rendering", order: 5, description: "The critical rendering path — DOM/CSSOM construction, layout, paint, and compositing." },
-      { title: "React Fundamentals", slug: "react-fundamentals", order: 6, description: "Components, props, state, JSX, and the declarative UI model that changed frontend development." },
-      { title: "State Management", slug: "state-management", order: 7, description: "Managing application state with hooks, context, and external stores — when and why to use each." },
-      { title: "Virtual DOM & Reconciliation", slug: "virtual-dom-reconciliation", order: 8, description: "How React diffs the virtual tree against the real DOM using the Fiber reconciler and key-based heuristics." },
-      { title: "Performance & Accessibility", slug: "performance-accessibility", order: 9, description: "Core Web Vitals, lazy loading, code splitting, ARIA attributes, and building for all users." },
-    ],
-    edges: [
-      [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8],
-    ],
-  },
-  {
-    slug: "backend",
-    title: "Backend",
-    description:
-      "Build production-grade backends with APIs, databases, caching, and distributed systems.",
-    color: "#059669",
-    order: 2,
-    concepts: [
-      { title: "HTTP & REST APIs", slug: "http-rest-apis", order: 1, description: "The HTTP protocol — methods, status codes, headers, and RESTful API design principles." },
-      { title: "Auth & Authorization", slug: "auth-authorization", order: 2, description: "Authentication verifies identity; authorization controls access. Sessions, tokens, and RBAC." },
-      { title: "Sessions & JWT", slug: "sessions-jwt", order: 3, description: "Server-side sessions vs stateless JWT tokens — trade-offs in storage, security, and scalability." },
-      { title: "Databases & SQL", slug: "databases-sql", order: 4, description: "Relational databases, ACID properties, normalization, joins, and writing efficient queries." },
-      { title: "Indexing & Caching", slug: "indexing-caching", order: 5, description: "B-tree indexes for query speed, Redis for caching, cache invalidation strategies, and read-through patterns." },
-      { title: "Queues", slug: "queues", order: 6, description: "Message queues for async processing — RabbitMQ, SQS, topics, consumers, and at-least-once delivery." },
-      { title: "Event-Driven Architecture", slug: "event-driven-architecture", order: 7, description: "Decoupled systems communicating via events — event sourcing, CQRS, and stream processing." },
-      { title: "Distributed Systems", slug: "distributed-systems", order: 8, description: "Consensus algorithms, CAP theorem, distributed transactions, and clock synchronization at scale." },
-      { title: "Microservices", slug: "microservices", order: 9, description: "Splitting monoliths into bounded contexts — service discovery, API gateways, and inter-service communication." },
-    ],
-    edges: [
-      [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8],
-    ],
-  },
-  {
-    slug: "devops",
-    title: "DevOps",
-    description:
-      "Learn containers, orchestration, CI/CD, cloud infrastructure and reliability.",
-    color: "#D97706",
-    order: 3,
-    concepts: [
-      { title: "Linux & Networking", slug: "linux-networking", order: 1, description: "Linux fundamentals, process management, file systems, and the OSI network model from physical to application." },
-      { title: "DNS & Containers", slug: "dns-containers", order: 2, description: "How DNS resolves domains to IPs, and how containers package applications with their dependencies." },
-      { title: "Docker & Kubernetes", slug: "docker-kubernetes", order: 3, description: "Containerization with Docker and orchestration with Kubernetes — pods, services, deployments, and ingress." },
-      { title: "CI/CD", slug: "cicd", order: 4, description: "Continuous Integration and Delivery pipelines — automated testing, building, and deploying to production." },
-      { title: "Monitoring & Logging", slug: "monitoring-logging", order: 5, description: "Observability with metrics, traces, and logs — Prometheus, Grafana, structured logging, and alerting." },
-      { title: "Cloud Computing", slug: "cloud-computing", order: 6, description: "IaaS, PaaS, SaaS — AWS, GCP, Azure services, regions, availability zones, and cost optimization." },
-      { title: "Scaling", slug: "scaling", order: 7, description: "Vertical vs horizontal scaling, auto-scaling groups, load shedding, and traffic management under load." },
-      { title: "Reliability", slug: "reliability", order: 8, description: "SLOs, SLIs, error budgets, fault tolerance, chaos engineering, and designing for failure." },
-    ],
-    edges: [
-      [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7],
-    ],
-  },
-  {
-    slug: "system-design",
-    title: "System Design",
-    description:
-      "Architect scalable systems with load balancing, sharding, queues, and high availability.",
-    color: "#7C3AED",
-    order: 4,
-    concepts: [
-      { title: "Scalability", slug: "scalability", order: 1, description: "Designing systems that handle growth — horizontal scaling, stateless architectures, and database partitioning." },
-      { title: "Load Balancing", slug: "load-balancing", order: 2, description: "Distributing traffic across servers — round-robin, least connections, consistent hashing, and health checks." },
-      { title: "Databases & Caching", slug: "databases-caching", order: 3, description: "SQL vs NoSQL trade-offs, read replicas, connection pooling, and multi-layer caching strategies." },
-      { title: "Replication & Sharding", slug: "replication-sharding", order: 4, description: "Leader-follower replication, quorum reads, horizontal sharding, and rebalancing data across nodes." },
-      { title: "Message Queues", slug: "message-queues", order: 5, description: "Decoupling services with Kafka, RabbitMQ, or SQS — producers, consumers, partitioning, and replay." },
-      { title: "High Availability", slug: "high-availability", order: 6, description: "Eliminating single points of failure — active-passive, active-active, failover, and disaster recovery." },
-      { title: "Microservices Architecture", slug: "microservices-architecture", order: 7, description: "Domain-driven design, bounded contexts, saga patterns, and orchestration vs choreography." },
-      { title: "Distributed Patterns", slug: "distributed-patterns", order: 8, description: "Bulkhead, circuit breaker, retry with backoff, idempotency, and distributed rate limiting." },
-    ],
-    edges: [
-      [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7],
-    ],
-  },
-]
+const MODEL_ID = "gemini-3.5-flash"
 
-const achievementsData = [
-  { slug: "first-steps",     title: "First Steps",      description: "Complete your first lesson",          iconName: "Star",    xpReward: 50,  criteria: { type: "lessonsCompleted", count: 1 },  order: 1 },
-  { slug: "7-day-streak",    title: "7-Day Streak",     description: "Maintain a 7-day learning streak",   iconName: "Flame",   xpReward: 100, criteria: { type: "streak", count: 7 },           order: 2 },
-  { slug: "quiz-master",     title: "Quiz Master",      description: "Pass 5 quizzes with full score",     iconName: "Brain",   xpReward: 200, criteria: { type: "perfectQuizzes", count: 5 },  order: 3 },
-  { slug: "knowledge-seeker",title: "Knowledge Seeker", description: "Complete 50 lessons",                iconName: "BookOpen",xpReward: 300, criteria: { type: "lessonsCompleted", count: 50 }, order: 4 },
-  { slug: "speed-learner",   title: "Speed Learner",    description: "Complete a lesson in under 5 min",   iconName: "Zap",     xpReward: 75,  criteria: { type: "speedLesson", count: 1 },       order: 5 },
-  { slug: "century-mark",    title: "Century Mark",     description: "Earn 10,000 XP",                    iconName: "Gem",     xpReward: 500, criteria: { type: "totalXP", count: 10000 },      order: 6 },
-  { slug: "consistency-king",title: "Consistency King", description: "30-day streak",                     iconName: "Crown",   xpReward: 500, criteria: { type: "streak", count: 30 },          order: 7 },
-  { slug: "all-rounder",     title: "All-Rounder",      description: "Start all 4 learning paths",         iconName: "Shield",  xpReward: 250, criteria: { type: "pathsStarted", count: 4 },    order: 8 },
-]
-
-/* ─── Gemini Content Generation ──────────────────────────────── */
-
-const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY
-
-function generatePlaceholderContent(conceptTitle: string, pathTitle: string): LessonContent {
-  return {
-    problem: `${conceptTitle} exists because modern ${pathTitle.toLowerCase()} systems face a critical challenge: without it, engineers cannot build reliable, maintainable software at scale. Every production outage, performance regression, or security breach traces back to gaps in understanding this fundamental concept.`,
-    concept: `${conceptTitle} is a foundational principle in ${pathTitle.toLowerCase()} engineering. Think of it like the foundation of a building — invisible when done right, catastrophic when wrong. It provides the structure that makes everything else possible.`,
-    internals: `Internally, ${conceptTitle} operates through a series of coordinated steps. First, the system initializes its core components and establishes communication channels. Then it processes inputs through a pipeline of transformations — validation, computation, storage, and response generation. Each step builds on the previous one, with error handling and rollback mechanisms at every stage. The runtime complexity depends on input size, but well-designed implementations achieve O(n) or better for common cases.`,
-    production: `Companies like Netflix, Stripe, and Google apply ${conceptTitle} in production environments handling millions of requests per second. Netflix uses it for streaming optimization, Stripe for payment processing pipelines, and Google for search index management. The production patterns include redundant deployments, gradual rollouts, and real-time monitoring dashboards.`,
-    mistakes: `Common mistakes with ${conceptTitle} include over-engineering solutions before understanding the problem, ignoring edge cases in input validation, premature optimization without profiling, and failing to add observability from day one. Teams often discover these issues only after a production incident forces the learning.`,
-    interview: `Interview questions about ${conceptTitle} typically explore your understanding of trade-offs. You might be asked to design a system using this concept, explain what happens under the hood during a specific operation, or debug a scenario where it's misconfigured. Strong answers reference real production experiences and acknowledge failure modes.`,
-    quiz: [
-      { question: `What is the primary purpose of ${conceptTitle}?`, options: ["To solve a specific engineering problem", "To make code look more complex", "To replace all existing systems", "To increase server costs"], correct: 0 },
-      { question: `Which of the following best describes how ${conceptTitle} works?`, options: ["Through a coordinated sequence of operations", "By magic", "It doesn't actually do anything", "Only in development environments"], correct: 0 },
-      { question: `When should you avoid using ${conceptTitle}?`, options: ["When simpler solutions adequately solve the problem", "Always use it everywhere", "Only on weekends", "When your manager says no"], correct: 0 },
-      { question: `What is a real-world production concern for ${conceptTitle}?`, options: ["Monitoring and observability", "Making the UI look pretty", "Choosing the right font", "Writing more documentation"], correct: 0 },
-      { question: `How do interviewers typically test knowledge of ${conceptTitle}?`, options: ["Through system design questions and trade-off discussions", "By asking you to recite documentation", "Multiple choice trivia", "Trick questions"], correct: 0 },
-    ],
-    summary: `${conceptTitle} is a critical concept in ${pathTitle.toLowerCase()} that solves real engineering problems. Understanding it deeply — including internals, production patterns, and common mistakes — separates junior engineers from senior ones. Master this, and you will build better systems.`,
-  }
-}
-
+/**
+ * Generate real lesson content for a concept. Throws on failure so the seed
+ * aborts instead of persisting incomplete content.
+ */
 async function generateLessonContent(
+  google: ReturnType<typeof createGoogleGenerativeAI>,
   conceptTitle: string,
-  pathTitle: string,
-  slug: string
-): Promise<LessonContent | null> {
-  if (!apiKey) return null
+  pathTitle: string
+): Promise<LessonContent> {
+  const model = google(MODEL_ID)
 
-  try {
-    const google = createGoogleGenerativeAI({ apiKey })
-    const model = google("gemini-3.5-flash")
-
-    const prompt = `You are an expert software engineering educator. Generate a complete lesson for "${conceptTitle}" in the "${pathTitle}" learning path.
+  const prompt = `You are an expert software engineering educator. Generate a complete lesson for "${conceptTitle}" in the "${pathTitle}" learning path.
 
 The lesson must follow the DevDaily format:
 - problem: Why this concept exists — real-world need (min 80 chars)
@@ -181,18 +76,14 @@ The lesson must follow the DevDaily format:
 
 Write at a junior-to-mid developer level. Be specific with technical details. Avoid generic statements.`
 
-    const result = await generateObject({
-      model,
-      schema: lessonContentSchema,
-      prompt,
-      system: `You are generating content for the concept "${conceptTitle}" in the "${pathTitle}" learning path.`,
-    })
+  const result = await generateObject({
+    model,
+    schema: lessonContentSchema,
+    prompt,
+    system: `You are generating content for the concept "${conceptTitle}" in the "${pathTitle}" learning path.`,
+  })
 
-    return result.object
-  } catch (error) {
-    console.warn(`  ⚠️  Gemini generation failed for "${slug}":`, (error as Error).message)
-    return null
-  }
+  return result.object
 }
 
 /* ─── Main Seed ──────────────────────────────────────────────── */
@@ -200,7 +91,16 @@ Write at a junior-to-mid developer level. Be specific with technical details. Av
 async function main() {
   console.log("🌱  DevDaily Seed\n")
 
-  // ── Check existing data (idempotent) ──
+  const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY
+  if (!apiKey) {
+    throw new Error(
+      "GOOGLE_GENERATIVE_AI_API_KEY is required to seed lesson content. " +
+        "Set it in your environment and re-run. (No placeholder content is used.)"
+    )
+  }
+  const google = createGoogleGenerativeAI({ apiKey })
+
+  // ── Idempotency guard ──
   const existingPaths = await prisma.learningPath.count()
   if (existingPaths > 0) {
     console.log("  ✓ Database already seeded (learning paths exist). Exiting.")
@@ -249,7 +149,7 @@ async function main() {
     console.log(`    ✓ ${pathData.edges.length} knowledge graph edges created`)
   }
 
-  // ── 2. Generate Lesson Content (Gemini or placeholder) ──
+  // ── 2. Generate Lesson Content (AI pipeline — required) ──
   console.log("\n  ── Lessons ──")
   const allConcepts = await prisma.concept.findMany({
     include: { path: true },
@@ -257,23 +157,16 @@ async function main() {
   })
 
   for (const concept of allConcepts) {
-    console.log(`  Generating lesson for: ${concept.title}`)
+    console.log(`  Generating lesson for: ${concept.title} (${MODEL_ID})`)
 
-    let content: LessonContent | null = null
-
-    // Try Gemini generation
-    if (apiKey) {
-      console.log(`    → Calling Gemini 3.5 Flash...`)
-      content = await generateLessonContent(concept.title, concept.path.title, concept.slug)
-      if (content) {
-        console.log(`    ✓ Gemini content generated`)
-      } else {
-        console.log(`    → Falling back to placeholder content`)
-        content = generatePlaceholderContent(concept.title, concept.path.title)
-      }
-    } else {
-      console.log(`    → No Gemini API key, using placeholder content`)
-      content = generatePlaceholderContent(concept.title, concept.path.title)
+    let content: LessonContent
+    try {
+      content = await generateLessonContent(google, concept.title, concept.path.title)
+    } catch (error) {
+      throw new Error(
+        `Lesson content generation failed for "${concept.slug}": ${(error as Error).message}. ` +
+          "Seed aborted — no partial/placeholder content was written."
+      )
     }
 
     await prisma.lesson.create({
@@ -313,7 +206,7 @@ async function main() {
 
 main()
   .catch((e) => {
-    console.error("Seed failed:", e)
+    console.error("Seed failed:", e instanceof Error ? e.message : e)
     process.exit(1)
   })
   .finally(async () => {

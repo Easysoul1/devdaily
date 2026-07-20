@@ -26,6 +26,7 @@ export function InteractiveMenu({
   onNavigate,
 }: InteractiveMenuProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [prevActiveHref, setPrevActiveHref] = useState(activeHref);
   const textRefs = useRef<(HTMLElement | null)[]>([]);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const prevItemsLength = useRef(0);
@@ -43,15 +44,16 @@ export function InteractiveMenu({
     return items;
   }, [items]);
 
-  // Sync activeIndex with activeHref
-  useEffect(() => {
+  // Sync activeIndex with activeHref by adjusting state during render (avoids an effect).
+  if (activeHref !== prevActiveHref) {
+    setPrevActiveHref(activeHref);
     if (activeHref) {
       const idx = finalItems.findIndex((item) => item.href === activeHref);
       if (idx >= 0) {
         setActiveIndex(idx);
       }
     }
-  }, [activeHref, finalItems]);
+  }
 
   // Reset activeIndex if items change and current index is out of bounds
   useEffect(() => {
