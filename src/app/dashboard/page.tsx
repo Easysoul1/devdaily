@@ -15,12 +15,15 @@ import {
   BookCheck,
   Zap,
   Trophy,
+  RotateCcw,
 } from "lucide-react";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard", active: true },
   { label: "Today's Lesson", icon: BookOpen, href: "/lesson", active: false },
+  { label: "Trending", icon: Zap, href: "/trending", active: false },
   { label: "Progress", icon: TrendingUp, href: "/progress", active: false },
+  { label: "Review", icon: RotateCcw, href: "/review", active: false },
   { label: "Knowledge Graph", icon: Share2, href: "/knowledge-graph", active: false },
   { label: "Settings", icon: Settings, href: "/settings", active: false },
 ];

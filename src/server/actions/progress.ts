@@ -271,6 +271,23 @@ export async function completeLesson(formData: FormData) {
     update: { active: true },
   })
 
+  // Create review schedule (spaced repetition — SM-2 initial)
+  await prisma.reviewSchedule.upsert({
+    where: { userId_lessonId: { userId: session.user.id, lessonId } },
+    create: {
+      userId: session.user.id,
+      lessonId,
+      dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      interval: 1,
+      ease: 2.5,
+    },
+    update: {
+      dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      interval: 1,
+      ease: 2.5,
+    },
+  })
+
   // Recalculate streak
   const streak = await recalculateStreak(session.user.id)
 

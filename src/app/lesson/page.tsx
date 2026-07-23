@@ -411,6 +411,25 @@ function LessonPage() {
                       </p>
                     </div>
                   </div>
+
+                  {/* Community Explanations */}
+                  <div className="mt-10 pt-8 border-t border-[#1e2030]">
+                    <h3 className="text-xl font-bold text-[#f1f5f9] mb-4 tracking-tight">
+                      Community Explanations
+                    </h3>
+                    <div x-data="{ showForm: false }">
+                      <textarea
+                        placeholder="Write your own explanation of this concept..."
+                        className="w-full p-4 rounded-xl bg-[#161a25] border border-[#1e2030] text-sm text-[#e2e8f0] placeholder-[#475569] focus:outline-none focus:border-[#6366F1]/50 min-h-[100px] resize-none"
+                      />
+                      <div className="flex items-center justify-end mt-3 gap-3">
+                        <span className="text-xs text-[#475569]">Help others understand</span>
+                        <button className="px-4 py-2 rounded-xl bg-[#6366F1] text-white text-sm font-medium hover:bg-[#4f46e5] transition-colors">
+                          Post Explanation
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
             </motion.div>
@@ -476,6 +495,14 @@ function LessonPage() {
               whileTap={{ scale: 0.95 }}
             >
               Go Deeper
+            </motion.button>
+            <motion.button
+              onClick={() => window.open(`/api/ai/debate?topic=${encodeURIComponent(lesson?.concept?.title || "")}`, "_blank")}
+              className="px-5 py-3 rounded-xl bg-[#11131a] shadow-lg border border-[#1e2030] text-sm font-medium text-[#e2e8f0] hover:border-[#6366F1]/30 transition-colors"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              Debate Mode
             </motion.button>
           </>
         )}

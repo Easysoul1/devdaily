@@ -78,6 +78,8 @@ model User {
   xpTransactions     XPTransaction[]
   achievements       UserAchievement[]
   streakDays         UserDailyStreak[]
+  reviewSchedules    ReviewSchedule[]
+  explanations       ConceptExplanation[]
 
   @@map("users")
 }
@@ -138,7 +140,9 @@ model Lesson {
   updatedAt DateTime @updatedAt
 
   concept  Concept               @relation(fields: [conceptId], references: [id], onDelete: Cascade)
-  progress UserLessonProgress[]
+  progress      UserLessonProgress[]
+  explanations  ConceptExplanation[]
+  reviewSchedules ReviewSchedule[]
 
   @@map("lessons")
 }
@@ -223,4 +227,65 @@ model UserDailyStreak {
   @@index([userId])
   @@index([userId, date])
   @@map("user_daily_streaks")
+}
+
+// ─── Trending Content ────────────────────────────────────────────────────
+
+model TrendingTopic {
+  id            String    @id @default(cuid())
+  sourceUrl     String    @unique
+  sourceTitle   String
+  source        String    // "stackoverflow" | "medium" | "devto" | "reddit" | "hackernews" | "github" | "rss" | "user"
+  sourceScore   Int?
+  description   String?   @db.Text
+  aiSummary     String?   @db.Text
+  aiDifficulty  String?   // "beginner" | "intermediate" | "advanced"
+  aiTags        String?   // JSON array
+  aiLesson      Json?
+  aiQuiz        Json?
+  processed     Boolean   @default(false)
+  suggestedBy   String?
+  createdAt     DateTime  @default(now())
+  processedAt   DateTime?
+
+  @@index([processed, createdAt])
+  @@index([source])
+  @@map("trending_topics")
+}
+
+// ─── Community Explanations ──────────────────────────────────────────────
+
+model ConceptExplanation {
+  id        String   @id @default(cuid())
+  lessonId  String
+  userId    String
+  content   String   @db.Text
+  votes     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, votes])
+  @@map("concept_explanations")
+}
+
+// ─── Spaced Repetition ───────────────────────────────────────────────────
+
+model ReviewSchedule {
+  id        String    @id @default(cuid())
+  userId    String
+  lessonId  String
+  dueAt     DateTime
+  interval  Int       // days until next review
+  ease      Float     // SM-2 algorithm ease factor
+  createdAt DateTime  @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId, dueAt])
+  @@map("review_schedules")
 }

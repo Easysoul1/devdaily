@@ -15,6 +15,7 @@ export const config = {
     "/lesson/:path*",
     "/progress/:path*",
     "/knowledge-graph/:path*",
+    "/trending/:path*",
     "/settings/:path*",
   ],
 }
