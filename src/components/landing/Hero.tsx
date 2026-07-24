@@ -3,171 +3,173 @@
 import { useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Link from "next/link";
+import { ArrowRight, Flame } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-const codeLines = [
-  { text: "// Today's concept:", color: "text-[#6c7086]" },
-  { text: "// The Event Loop", color: "text-[#6c7086]" },
-  { text: "", color: "" },
-  { text: "function eventLoop() {", color: "text-[#89b4fa]" },
-  { text: "  while (stack.length) {", color: "text-[#a6e3a1]" },
-  { text: "    const task = stack.pop()", color: "text-[#cdd6f4]" },
-  { text: "    execute(task)", color: "text-[#f9e2af]" },
-  { text: "    microtasks.forEach(flush)", color: "text-[#cdd6f4]" },
-  { text: "    render()", color: "text-[#fab387]" },
-  { text: "  }", color: "text-[#a6e3a1]" },
-  { text: "}", color: "text-[#89b4fa]" },
-];
-
-const containerVariants = {
+const container = {
   hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.12,
-      delayChildren: 0.2,
-    },
-  },
+  visible: { opacity: 1, transition: { staggerChildren: 0.09, delayChildren: 0.15 } },
 };
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+const item = {
+  hidden: { opacity: 0, y: 22 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: {
-      type: "spring" as const,
-      stiffness: 100,
-      damping: 20,
-    },
+    transition: { type: "spring" as const, stiffness: 90, damping: 18 },
   },
 };
 
-export function Hero() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
+// A week of streak cells for the ambient panel
+const week = [true, true, true, true, false, false, false];
 
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+export function Hero() {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [0, 90]);
+  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
 
   return (
     <section
-      ref={sectionRef}
-      className="relative min-h-[90vh] flex items-center overflow-hidden pt-24 sm:pt-28"
+      ref={ref}
+      className="relative flex min-h-[100dvh] items-center overflow-hidden pt-28 sm:pt-32"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full">
+      <motion.div
+        style={{ y, opacity }}
+        className="mx-auto grid w-full max-w-[1180px] items-center gap-14 px-4 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10"
+      >
+        {/* ── Left column ── */}
+        <motion.div variants={container} initial="hidden" animate="visible">
+          <motion.div variants={item}>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink-soft)]">
+              <span className="relative flex h-1.5 w-1.5">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-signal)] opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--color-signal)]" />
+              </span>
+              A new concept drops every morning
+            </span>
+          </motion.div>
+
+          <motion.h1
+            variants={item}
+            className="display-tight mt-7 font-display text-[3.25rem] font-semibold text-[var(--color-ink)] sm:text-[4.25rem] lg:text-[4.75rem]"
+          >
+            Ten minutes a day
+            <br />
+            <span className="text-[var(--color-ink-mut)]">compounds into</span>{" "}
+            <span className="text-[var(--color-signal)]">senior</span>.
+          </motion.h1>
+
+          <motion.p variants={item} className="prose-mut mt-6 text-lg">
+            DevDaily hands you one carefully chosen engineering concept each morning —
+            the problem it solves, how it works underneath, and where it breaks in
+            production. Read it over coffee. Keep the streak.
+          </motion.p>
+
+          <motion.div variants={item} className="mt-9 flex flex-col items-start gap-3 sm:flex-row">
+            <Link href="/onboarding">
+              <Button size="lg" className="group">
+                Start your streak
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </Button>
+            </Link>
+            <a href="#paths">
+              <Button variant="secondary" size="lg">
+                Browse the paths
+              </Button>
+            </a>
+          </motion.div>
+
+          <motion.div variants={item} className="mt-12 flex flex-wrap items-center gap-x-10 gap-y-5">
+            {[
+              { value: "4", label: "learning paths" },
+              { value: "200+", label: "concepts" },
+              { value: "365", label: "days of lessons" },
+            ].map((s) => (
+              <div key={s.label}>
+                <div className="font-display text-2xl font-semibold text-[var(--color-ink)] tnum">
+                  {s.value}
+                </div>
+                <div className="mt-0.5 text-sm text-[var(--color-ink-mut)]">{s.label}</div>
+              </div>
+            ))}
+          </motion.div>
+        </motion.div>
+
+        {/* ── Right column: today's concept panel ── */}
         <motion.div
-          className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center"
-          variants={containerVariants}
+          variants={item}
           initial="hidden"
           animate="visible"
-          style={{ opacity }}
+          className="relative"
         >
-          {/* Left: Text */}
-          <div className="max-w-xl">
-            <motion.div variants={itemVariants}>
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-[#A3A3A3] text-xs font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
-                5&ndash;15 minutes a day
-              </span>
-            </motion.div>
-
-            <motion.h1
-              variants={itemVariants}
-              className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-[1.05] tracking-tight text-[#FAFAFA] mt-6"
-            >
-              Become a better
-              <br />
-              <span className="text-[#2563EB]">engineer</span>
-              {" "}in <span className="font-accent">10 minutes</span>
-            </motion.h1>
-
-            <motion.p
-              variants={itemVariants}
-              className="text-lg text-[#A3A3A3] mt-6 leading-relaxed max-w-lg"
-            >
-              One carefully selected concept every day. No fluff, no filler. Just the foundational knowledge every engineer needs.
-            </motion.p>
-
-            <motion.div
-              variants={itemVariants}
-              className="flex flex-col sm:flex-row items-start gap-4 mt-8"
-            >
-              <Link href="/onboarding">
-                <Button size="lg" className="text-base px-10">
-                  Start Learning Free
-                </Button>
-              </Link>
-              <a href="#paths">
-                <Button variant="secondary" size="lg" className="text-base">
-                  Explore Paths
-                </Button>
-              </a>
-            </motion.div>
-
-            {/* Stats */}
-            <motion.div
-              variants={itemVariants}
-              className="mt-12 flex flex-wrap items-center gap-8"
-            >
-              {[
-                { label: "Learning Paths", value: "4" },
-                { label: "Daily Lessons", value: "365+" },
-                { label: "Concepts", value: "200+" },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <div className="text-2xl font-bold text-[#FAFAFA]">
-                    {stat.value}
-                  </div>
-                  <div className="text-sm text-[#A3A3A3] mt-0.5">{stat.label}</div>
+          <div className="ring-grad p-[1px]">
+            <div className="rounded-[calc(var(--radius-2xl)-1px)] bg-[var(--color-surface)] p-6 sm:p-7">
+              {/* window bar */}
+              <div className="mb-5 flex items-center justify-between">
+                <div className="flex items-center gap-2 font-mono text-xs text-[var(--color-ink-mut)]">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-line-strong)]" />
+                  today.lesson
                 </div>
-              ))}
-            </motion.div>
-          </div>
-
-          {/* Right: Code editor mockup */}
-          <motion.div
-            variants={itemVariants}
-            className="hidden lg:block relative"
-          >
-            <div className="bg-[#1e1e2e] rounded-2xl overflow-hidden shadow-2xl shadow-black/10 border border-[#313244]">
-              {/* Title bar */}
-              <div className="flex items-center justify-between px-4 py-3 bg-[#181825] border-b border-[#313244]">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#f38ba8]" />
-                  <div className="w-3 h-3 rounded-full bg-[#f9e2af]" />
-                  <div className="w-3 h-3 rounded-full bg-[#a6e3a1]" />
-                </div>
-                <span className="text-xs text-[#6c7086] font-mono">lesson.ts</span>
-                <div className="w-16" />
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-[color-mix(in_oklab,var(--color-signal)_14%,transparent)] px-2 py-1 font-mono text-[0.7rem] text-[var(--color-signal-hi)]">
+                  <Flame className="h-3 w-3" /> day 24
+                </span>
               </div>
-              {/* Code lines */}
-              <div className="p-5 font-mono text-sm leading-7">
-                {codeLines.map((line, i) => (
-                  <div key={i} className="flex">
-                    <span className="text-[#6c7086] w-8 text-right mr-4 select-none text-xs">
-                      {i + 1}
-                    </span>
-                    <span className={`${line.color} ${line.text === "" ? "select-none" : ""}`}>
-                      {line.text || "\u00A0"}
-                    </span>
-                  </div>
-                ))}
+
+              <div className="eyebrow">frontend · rendering</div>
+              <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
+                The browser event loop
+              </h2>
+
+              {/* mono explainer lines */}
+              <div className="mt-5 space-y-2.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-base)] p-4 font-mono text-[0.8rem] leading-relaxed">
+                <p className="text-[var(--color-ink-mut)]"># why it exists</p>
+                <p className="text-[var(--color-ink-soft)]">
+                  JS is single-threaded. The loop is how it stays{" "}
+                  <span className="text-[var(--color-signal)]">responsive</span> anyway.
+                </p>
+                <p className="mt-3 text-[var(--color-ink-mut)]"># the cycle</p>
+                <p className="text-[var(--color-ink-soft)]">
+                  call stack → microtasks → render → macrotask → repeat
+                </p>
+              </div>
+
+              {/* streak strip */}
+              <div className="mt-5 flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  {week.map((done, i) => (
+                    <span
+                      key={i}
+                      className={`h-6 w-6 rounded-md ${
+                        done
+                          ? "bg-[var(--color-signal)]"
+                          : "border border-[var(--color-line)] bg-[var(--color-surface-2)]"
+                      }`}
+                      style={done ? { opacity: 0.55 + i * 0.11 } : undefined}
+                    />
+                  ))}
+                </div>
+                <span className="font-mono text-xs text-[var(--color-ink-mut)]">+40 XP</span>
               </div>
             </div>
-            {/* Decorative dot pattern */}
-            <div className="absolute -bottom-4 -right-4 w-24 h-24 opacity-[0.04]">
-              <div className="grid grid-cols-4 gap-2">
-                {Array.from({ length: 16 }).map((_, i) => (
-                  <div key={i} className="w-2 h-2 rounded-full bg-[#171717]" />
-                ))}
-              </div>
+          </div>
+
+          {/* floating quiz chip for depth */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ delay: 0.7, type: "spring", stiffness: 200, damping: 18 }}
+            className="glass absolute -bottom-5 -left-4 hidden items-center gap-3 rounded-2xl px-4 py-3 sm:flex"
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--color-signal)] font-mono text-sm font-bold text-[var(--color-signal-ink)]">
+              5/5
+            </span>
+            <div className="text-xs">
+              <div className="font-semibold text-[var(--color-ink)]">Quiz cleared</div>
+              <div className="text-[var(--color-ink-mut)]">retention locked in</div>
             </div>
           </motion.div>
         </motion.div>
-      </div>
+      </motion.div>
     </section>
   );
 }

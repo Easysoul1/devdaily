@@ -2,32 +2,28 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  LayoutDashboard,
-  BookOpen,
-  TrendingUp,
-  Share2,
-  Settings,
-  GraduationCap,
   Palette,
   Server,
   Container,
   Layers,
   Loader2,
+  Check,
+  ShieldAlert,
+  Download,
+  KeyRound,
+  User,
+  Bell,
+  GitBranch,
+  AlertCircle,
 } from "lucide-react";
 import { updateProfile, changePassword, deleteAccount } from "@/server/actions/settings";
 import { updateNotificationPrefs, enrollPath, unEnrollPath } from "@/server/actions/progress";
-
-const navItems = [
-  { label: "Dashboard",       icon: LayoutDashboard, href: "/dashboard",       active: false },
-  { label: "Today's Lesson",  icon: BookOpen, href: "/lesson",          active: false },
-  { label: "Progress",        icon: TrendingUp, href: "/progress",        active: false },
-  { label: "Knowledge Graph", icon: Share2, href: "/knowledge-graph", active: false },
-  { label: "Settings",        icon: Settings, href: "/settings",        active: true },
-];
+import { AppShell } from "@/components/ui/AppShell";
+import { PageContainer, Skeleton } from "@/components/ui/primitives";
+import { pathHex } from "@/lib/theme";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -35,8 +31,8 @@ const containerVariants = {
 } as const;
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 80, damping: 15 } },
+  hidden: { opacity: 0, y: 18 },
+  visible: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 90, damping: 17 } },
 };
 
 interface UserData {
@@ -63,15 +59,21 @@ const pathIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   "system-design": Layers,
 };
 
+const SECTIONS = [
+  { id: "profile", label: "Profile", icon: User },
+  { id: "preferences", label: "Notifications", icon: Bell },
+  { id: "paths", label: "Paths", icon: GitBranch },
+  { id: "account", label: "Account", icon: KeyRound },
+] as const;
+
 export default function SettingsPage() {
   const router = useRouter();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [userData, setUserData] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
-  const [activeSection, setActiveSection] = useState("profile");
+  const [activeSection, setActiveSection] = useState<(typeof SECTIONS)[number]["id"]>("profile");
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -214,378 +216,351 @@ export default function SettingsPage() {
     router.push("/");
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
-      </div>
-    );
-  }
+  const saveButton = (
+    <motion.button
+      onClick={handleSave}
+      disabled={saving}
+      className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-signal)] px-4 py-2 text-sm font-semibold text-[var(--color-signal-ink)] shadow-[0_6px_20px_-8px_var(--color-signal)] transition-transform disabled:opacity-50"
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.97 }}
+    >
+      {saving ? (
+        <>
+          <Loader2 className="h-4 w-4 animate-spin" /> Saving
+        </>
+      ) : saved ? (
+        <>
+          <Check className="h-4 w-4" strokeWidth={2.5} /> Saved
+        </>
+      ) : (
+        "Save changes"
+      )}
+    </motion.button>
+  );
+
+  const fieldClass =
+    "w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] px-4 py-2.5 text-sm text-[var(--color-ink)] placeholder-[var(--color-ink-faint)] transition-colors focus:border-[var(--color-signal)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_oklab,var(--color-signal)_35%,transparent)]";
+
+  const cardClass =
+    "rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8";
 
   return (
-    <div className="min-h-screen bg-[#08090e] flex">
-      <motion.aside
-        className="hidden md:flex flex-col bg-[#0f1117]/80 backdrop-blur-sm border-r border-[#1e2030]"
-        animate={{ width: sidebarOpen ? 240 : 72 }}
-        transition={{ type: "spring", stiffness: 200, damping: 25 }}
-      >
-        <div className="flex items-center justify-between p-4 h-16 border-b border-[#1e2030]">
-          <Link href="/" className="flex items-center gap-2 overflow-hidden">
-            <div className="w-8 h-8 min-w-[32px] rounded-lg bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <GraduationCap className="w-4 h-4 text-white" />
-            </div>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.span
-                  className="text-lg font-bold text-[#f1f5f9] whitespace-nowrap"
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: "auto" }}
-                  exit={{ opacity: 0, width: 0 }}
-                >
-                  Dev<span className="text-[#6366F1]">Daily</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </Link>
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg hover:bg-[#1e2030] text-[#64748b] transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-        <nav className="flex-1 p-3 space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                item.active
-                  ? "bg-gradient-to-r from-[#6366F1]/20 to-transparent text-[#818cf8] border border-[#6366F1]/20"
-                  : "text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1e2030]/50"
-              }`}
-            >
-              <item.icon className={`w-4 h-4 ${item.active ? "text-[#818cf8]" : "text-[#475569]"}`} />
-              <AnimatePresence>
-                {sidebarOpen && (
-                  <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    {item.label}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </Link>
-          ))}
-        </nav>
-        <div className="p-3 border-t border-[#1e2030]">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366F1] to-[#4f46e5] flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-indigo-500/20">
-              {initials}
-            </div>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="overflow-hidden">
-                  <div className="text-sm font-medium text-[#e2e8f0]">{userData?.name || "User"}</div>
-                  <div className="text-xs text-[#64748b]">{userData?.totalXP?.toLocaleString()} XP</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+    <AppShell title="Settings" action={saveButton}>
+      <PageContainer className="max-w-3xl">
+        {loading ? (
+          <div className="space-y-6">
+            <Skeleton className="h-64 rounded-[var(--radius-xl)]" />
+            <Skeleton className="h-48 rounded-[var(--radius-xl)]" />
           </div>
-        </div>
-      </motion.aside>
-
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-[#0f1117]/90 backdrop-blur-md border-b border-[#1e2030] z-40 px-4 h-14 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <GraduationCap className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="text-base font-bold text-[#f1f5f9]">Dev<span className="text-[#6366F1]">Daily</span></span>
-        </Link>
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="px-4 py-1.5 rounded-lg bg-[#6366F1] text-white text-xs font-semibold shadow-lg shadow-indigo-500/30 disabled:opacity-50"
-        >
-          {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Save"}
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-auto pt-14 md:pt-0">
-        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
-          <motion.div
-            className="hidden md:flex items-center justify-between mb-8"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#f1f5f9] tracking-tight">Settings</h1>
-              <p className="text-[#64748b] text-sm mt-1">Manage your profile, preferences, and account.</p>
-            </div>
-            <motion.button
-              onClick={handleSave}
-              disabled={saving}
-              className="px-6 py-2.5 rounded-xl bg-[#6366F1] text-white font-semibold text-sm shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/40 transition-shadow disabled:opacity-50"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-            >
-              {saving ? (
-                <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Saving...</span>
-              ) : saved ? (
-                "✓ Saved"
-              ) : (
-                "Save Changes"
-              )}
-            </motion.button>
-          </motion.div>
-
-          {error && (
-            <motion.div
-              className="mb-6 p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/20 text-sm text-[#FCA5A5]"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              {error}
-            </motion.div>
-          )}
-
-          <div className="md:hidden flex gap-2 overflow-x-auto mb-6 pb-2 scrollbar-none">
-            {(["profile", "preferences", "paths", "account"] as const).map((section) => (
-              <button
-                key={section}
-                onClick={() => setActiveSection(section)}
-                className={`shrink-0 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  activeSection === section
-                    ? "bg-[#6366F1] text-white"
-                    : "bg-[#11131a] text-[#64748b] border border-[#1e2030]"
-                }`}
-              >
-                {section.charAt(0).toUpperCase() + section.slice(1)}
-              </button>
-            ))}
-          </div>
-
-          <motion.div
-            className="space-y-6"
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-          >
-            <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]" id="profile">
-              <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">Profile</h3>
-              <div className="flex items-center gap-4 mb-8">
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#6366F1] to-[#4f46e5] flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-indigo-500/20">
-                  {initials}
-                </div>
-                <div>
-                  <button className="text-sm font-medium text-[#818cf8] hover:text-[#a5b4fc] transition-colors">
-                    Change avatar
-                  </button>
-                  <p className="text-xs text-[#64748b] mt-0.5">PNG or JPG. At least 256×256px.</p>
-                </div>
-              </div>
-
-              <div className="space-y-5">
-                <div>
-                  <label className="block text-sm font-medium text-[#e2e8f0] mb-1.5">Full name</label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#161a25] border border-[#1e2030] text-[#e2e8f0] text-sm placeholder-[#475569] focus:outline-none focus:border-[#6366F1]/50 focus:ring-1 focus:ring-[#6366F1]/30 transition-all"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#e2e8f0] mb-1.5">Email address</label>
-                  <input
-                    type="email"
-                    value={email}
-                    disabled
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#161a25] border border-[#1e2030] text-[#64748b] text-sm placeholder-[#475569] cursor-not-allowed"
-                  />
-                  <p className="text-xs text-[#475569] mt-1">Email cannot be changed.</p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-[#e2e8f0] mb-1.5">Bio</label>
-                  <textarea
-                    rows={3}
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#161a25] border border-[#1e2030] text-[#e2e8f0] text-sm placeholder-[#475569] focus:outline-none focus:border-[#6366F1]/50 focus:ring-1 focus:ring-[#6366F1]/30 transition-all resize-none"
-                  />
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]" id="preferences">
-              <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">Notifications</h3>
-              <div className="space-y-5">
-                {[
-                  { label: "Daily lesson reminder", desc: "Get a notification when your daily lesson is ready", state: dailyReminder, set: setDailyReminder },
-                  { label: "Weekly email digest", desc: "Receive a summary of your weekly progress every Monday", state: emailDigest, set: setEmailDigest },
-                  { label: "Quiz reminders", desc: "Remind you to take quizzes after completing lessons", state: quizReminders, set: setQuizReminders },
-                  { label: "Streak alerts", desc: "Warn you when your streak is about to expire", state: streakAlerts, set: setStreakAlerts },
-                ].map((item) => (
-                  <div key={item.label} className="flex items-center justify-between">
-                    <div>
-                      <div className="text-sm font-medium text-[#e2e8f0]">{item.label}</div>
-                      <div className="text-xs text-[#64748b] mt-0.5">{item.desc}</div>
-                    </div>
-                    <button
-                      onClick={() => item.set(!item.state)}
-                      className={`relative w-11 h-6 rounded-full transition-colors ${
-                        item.state ? "bg-[#6366F1]" : "bg-[#1e2030]"
-                      }`}
-                    >
-                      <motion.div
-                        className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow"
-                        animate={{ x: item.state ? 20 : 0 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                      />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]" id="paths">
-              <h3 className="text-lg font-bold text-[#f1f5f9] mb-2 tracking-tight">Learning Paths</h3>
-              <p className="text-sm text-[#64748b] mb-6">Choose the paths you want to follow. You can change anytime.</p>
-              <div className="grid sm:grid-cols-2 gap-3">
-                {(userData?.paths || []).map((path) => {
-                  const isEnrolled = enrolledPaths.includes(path.id);
-                  const Icon = pathIcons[path.slug] || Palette;
-                  return (
-                    <button
-                      key={path.id}
-                      onClick={() => togglePath(path.id)}
-                      className={`flex items-center gap-3 p-4 rounded-xl border text-left transition-all duration-200 ${
-                        isEnrolled
-                          ? "bg-[#6366F1]/10 border-[#6366F1]/30 text-[#e2e8f0]"
-                          : "bg-[#161a25] border-[#1e2030] text-[#64748b] hover:border-[#6366F1]/20"
-                      }`}
-                    >
-                      <Icon className="w-5 h-5 text-[#818cf8]" />
-                      <div className="flex-1">
-                        <div className="text-sm font-semibold">{path.title}</div>
-                      </div>
-                      <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
-                        isEnrolled
-                          ? "bg-[#6366F1] border-[#6366F1]"
-                          : "border-[#475569]"
-                      }`}>
-                        {isEnrolled && (
-                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]" id="account">
-              <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">Account</h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-xl bg-[#161a25]">
-                  <div>
-                    <div className="text-sm font-medium text-[#e2e8f0]">Password</div>
-                    <div className="text-xs text-[#64748b]">
-                      {userData?.hasPassword ? "Password login enabled" : "Set a password for email login"}
-                    </div>
-                  </div>
+        ) : (
+          <>
+            {/* Section pills */}
+            <div className="mb-8 flex gap-1.5 overflow-x-auto pb-1">
+              {SECTIONS.map((s) => {
+                const active = activeSection === s.id;
+                return (
                   <button
-                    onClick={() => setShowPasswordModal(true)}
-                    className="px-4 py-2 rounded-lg bg-[#1e2030] text-[#94a3b8] text-sm font-medium hover:text-[#e2e8f0] transition-colors"
+                    key={s.id}
+                    onClick={() => {
+                      setActiveSection(s.id);
+                      document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className={`relative inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                      active
+                        ? "text-[var(--color-signal-ink)]"
+                        : "text-[var(--color-ink-mut)] hover:text-[var(--color-ink)]"
+                    }`}
                   >
-                    {userData?.hasPassword ? "Change" : "Set Password"}
+                    {active && (
+                      <motion.span
+                        layoutId="settings-pill"
+                        className="absolute inset-0 rounded-lg bg-[var(--color-signal)]"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                    <s.icon className="relative z-10 h-4 w-4" strokeWidth={1.75} />
+                    <span className="relative z-10">{s.label}</span>
                   </button>
-                </div>
-                <div className="flex items-center justify-between p-4 rounded-xl bg-[#161a25]">
-                  <div>
-                    <div className="text-sm font-medium text-[#e2e8f0]">Export data</div>
-                    <div className="text-xs text-[#64748b]">Download all your learning data as JSON</div>
+                );
+              })}
+            </div>
+
+            {error && (
+              <div className="mb-6 flex items-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--color-bad)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-bad)_10%,transparent)] p-4 text-sm text-[var(--color-bad)]">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {error}
+              </div>
+            )}
+
+            <motion.div
+              className="space-y-6"
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              {/* Profile */}
+              <motion.section variants={itemVariants} className={cardClass} id="profile">
+                <h2 className="mb-6 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                  Profile
+                </h2>
+                <div className="mb-8 flex items-center gap-4">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-signal)] font-display text-xl font-bold text-[var(--color-signal-ink)]">
+                    {initials}
                   </div>
-                  <button className="px-4 py-2 rounded-lg bg-[#1e2030] text-[#94a3b8] text-sm font-medium hover:text-[#e2e8f0] transition-colors">
-                    Export
+                  <div>
+                    <button className="text-sm font-medium text-[var(--color-signal-hi)] transition-colors hover:text-[var(--color-signal)]">
+                      Change avatar
+                    </button>
+                    <p className="mt-0.5 text-xs text-[var(--color-ink-mut)]">PNG or JPG, at least 256×256px.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-5">
+                  <div>
+                    <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">
+                      Full name
+                    </label>
+                    <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">
+                      Email address
+                    </label>
+                    <input
+                      id="email"
+                      type="email"
+                      value={email}
+                      disabled
+                      className="w-full cursor-not-allowed rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] px-4 py-2.5 text-sm text-[var(--color-ink-faint)]"
+                    />
+                    <p className="mt-1 text-xs text-[var(--color-ink-faint)]">Email can&apos;t be changed.</p>
+                  </div>
+                  <div>
+                    <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">
+                      Bio
+                    </label>
+                    <textarea
+                      id="bio"
+                      rows={3}
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      className={`${fieldClass} resize-none`}
+                    />
+                  </div>
+                </div>
+              </motion.section>
+
+              {/* Notifications */}
+              <motion.section variants={itemVariants} className={cardClass} id="preferences">
+                <h2 className="mb-6 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                  Notifications
+                </h2>
+                <div className="space-y-5">
+                  {[
+                    { label: "Daily lesson reminder", desc: "A nudge when your next lesson is ready", state: dailyReminder, set: setDailyReminder },
+                    { label: "Weekly email digest", desc: "A summary of your progress every Monday", state: emailDigest, set: setEmailDigest },
+                    { label: "Quiz reminders", desc: "Prompt you to take the quiz after a lesson", state: quizReminders, set: setQuizReminders },
+                    { label: "Streak alerts", desc: "Warn you before your streak expires", state: streakAlerts, set: setStreakAlerts },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center justify-between gap-4">
+                      <div>
+                        <div className="text-sm font-medium text-[var(--color-ink)]">{item.label}</div>
+                        <div className="mt-0.5 text-xs text-[var(--color-ink-mut)]">{item.desc}</div>
+                      </div>
+                      <button
+                        role="switch"
+                        aria-checked={item.state}
+                        aria-label={item.label}
+                        onClick={() => item.set(!item.state)}
+                        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                          item.state ? "bg-[var(--color-signal)]" : "bg-[var(--color-surface-3)]"
+                        }`}
+                      >
+                        <motion.span
+                          className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow"
+                          animate={{ x: item.state ? 20 : 0 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                        />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </motion.section>
+
+              {/* Paths */}
+              <motion.section variants={itemVariants} className={cardClass} id="paths">
+                <h2 className="mb-2 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                  Learning paths
+                </h2>
+                <p className="mb-6 text-sm text-[var(--color-ink-mut)]">
+                  Pick the tracks you want a daily lesson from. Change them whenever.
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(userData?.paths || []).map((path) => {
+                    const isEnrolled = enrolledPaths.includes(path.id);
+                    const Icon = pathIcons[path.slug] || Palette;
+                    const c = pathHex(path.slug);
+                    return (
+                      <button
+                        key={path.id}
+                        onClick={() => togglePath(path.id)}
+                        className="flex items-center gap-3 rounded-xl border p-4 text-left transition-colors"
+                        style={
+                          isEnrolled
+                            ? {
+                                borderColor: `color-mix(in oklab, ${c} 40%, transparent)`,
+                                background: `color-mix(in oklab, ${c} 10%, transparent)`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className="flex h-9 w-9 items-center justify-center rounded-lg"
+                          style={{ background: `color-mix(in oklab, ${c} 16%, transparent)`, color: c }}
+                        >
+                          <Icon className="h-4.5 w-4.5" />
+                        </span>
+                        <div className="flex-1">
+                          <div className={`text-sm font-semibold ${isEnrolled ? "text-[var(--color-ink)]" : "text-[var(--color-ink-soft)]"}`}>
+                            {path.title}
+                          </div>
+                        </div>
+                        <span
+                          className="flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors"
+                          style={
+                            isEnrolled
+                              ? { background: c, borderColor: c }
+                              : { borderColor: "var(--color-line-strong)" }
+                          }
+                        >
+                          {isEnrolled && (
+                            <Check className="h-3 w-3 text-[var(--color-base)]" strokeWidth={3} />
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </motion.section>
+
+              {/* Account */}
+              <motion.section variants={itemVariants} className={cardClass} id="account">
+                <h2 className="mb-6 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                  Account
+                </h2>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-[var(--color-surface-2)] p-4">
+                    <div className="flex items-center gap-3">
+                      <KeyRound className="h-4 w-4 text-[var(--color-ink-mut)]" strokeWidth={1.75} />
+                      <div>
+                        <div className="text-sm font-medium text-[var(--color-ink)]">Password</div>
+                        <div className="text-xs text-[var(--color-ink-mut)]">
+                          {userData?.hasPassword ? "Password login is enabled" : "Set a password for email login"}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setShowPasswordModal(true)}
+                      className="rounded-lg border border-[var(--color-line-strong)] px-4 py-2 text-sm font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]"
+                    >
+                      {userData?.hasPassword ? "Change" : "Set password"}
+                    </button>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-[var(--color-surface-2)] p-4">
+                    <div className="flex items-center gap-3">
+                      <Download className="h-4 w-4 text-[var(--color-ink-mut)]" strokeWidth={1.75} />
+                      <div>
+                        <div className="text-sm font-medium text-[var(--color-ink)]">Export data</div>
+                        <div className="text-xs text-[var(--color-ink-mut)]">Download your learning history as JSON</div>
+                      </div>
+                    </div>
+                    <button className="rounded-lg border border-[var(--color-line-strong)] px-4 py-2 text-sm font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]">
+                      Export
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-8 border-t border-[var(--color-line)] pt-6">
+                  <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-[var(--color-bad)]">
+                    <ShieldAlert className="h-4 w-4" strokeWidth={1.75} />
+                    Danger zone
+                  </h3>
+                  <button
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="w-full rounded-xl border border-[color-mix(in_oklab,var(--color-bad)_30%,transparent)] px-4 py-3 text-sm font-medium text-[var(--color-bad)] transition-colors hover:bg-[color-mix(in_oklab,var(--color-bad)_10%,transparent)]"
+                  >
+                    Delete account
                   </button>
                 </div>
-              </div>
-
-              <div className="mt-8 pt-6 border-t border-[#1e2030]">
-                <h4 className="text-sm font-semibold text-[#ef4444] mb-4">Danger Zone</h4>
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="w-full px-4 py-3 rounded-xl border border-[#ef4444]/30 text-[#ef4444] text-sm font-medium hover:bg-[#ef4444]/10 transition-colors"
-                >
-                  Delete Account
-                </button>
-              </div>
+              </motion.section>
             </motion.div>
-          </motion.div>
-        </div>
-      </div>
+          </>
+        )}
+      </PageContainer>
 
+      {/* Password modal */}
       <AnimatePresence>
         {showPasswordModal && (
           <motion.div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Change password"
           >
             <motion.div
-              className="bg-[#11131a] rounded-2xl p-8 max-w-md w-full border border-[#1e2030] shadow-2xl"
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              className="w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-8 shadow-2xl"
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0, y: 12 }}
+              transition={{ type: "spring", stiffness: 300, damping: 26 }}
             >
-              <h3 className="text-lg font-bold text-[#f1f5f9] mb-6">Change Password</h3>
+              <h2 className="mb-6 font-display text-lg font-semibold text-[var(--color-ink)]">Change password</h2>
 
               {passwordError && (
-                <div className="mb-4 p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/20 text-sm text-[#FCA5A5]">
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--color-bad)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-bad)_10%,transparent)] p-3 text-sm text-[var(--color-bad)]">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   {passwordError}
                 </div>
               )}
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-[#e2e8f0] mb-1.5">Current password</label>
-                  <input
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#161a25] border border-[#1e2030] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#6366F1]/50 focus:ring-1 focus:ring-[#6366F1]/30 transition-all"
-                  />
+                  <label htmlFor="cur-pw" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">
+                    Current password
+                  </label>
+                  <input id="cur-pw" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={fieldClass} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[#e2e8f0] mb-1.5">New password</label>
-                  <input
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-[#161a25] border border-[#1e2030] text-[#e2e8f0] text-sm focus:outline-none focus:border-[#6366F1]/50 focus:ring-1 focus:ring-[#6366F1]/30 transition-all"
-                  />
-                  <p className="text-xs text-[#475569] mt-1">At least 8 characters</p>
+                  <label htmlFor="new-pw" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">
+                    New password
+                  </label>
+                  <input id="new-pw" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={fieldClass} />
+                  <p className="mt-1 text-xs text-[var(--color-ink-faint)]">At least 8 characters.</p>
                 </div>
               </div>
 
-              <div className="flex gap-3 mt-6">
+              <div className="mt-6 flex gap-3">
                 <button
-                  onClick={() => { setShowPasswordModal(false); setPasswordError(""); setCurrentPassword(""); setNewPassword(""); }}
-                  className="flex-1 px-4 py-3 rounded-xl bg-[#1e2030] text-[#94a3b8] text-sm font-medium hover:text-[#e2e8f0] transition-colors"
+                  onClick={() => {
+                    setShowPasswordModal(false);
+                    setPasswordError("");
+                    setCurrentPassword("");
+                    setNewPassword("");
+                  }}
+                  className="flex-1 rounded-xl border border-[var(--color-line-strong)] px-4 py-3 text-sm font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleChangePassword}
                   disabled={passwordSaving}
-                  className="flex-1 px-4 py-3 rounded-xl bg-[#6366F1] text-white text-sm font-semibold shadow-lg shadow-indigo-500/30 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-signal)] px-4 py-3 text-sm font-semibold text-[var(--color-signal-ink)] transition-transform hover:-translate-y-0.5 disabled:opacity-50"
                 >
-                  {passwordSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                  {passwordSaving ? "Updating..." : "Update"}
+                  {passwordSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {passwordSaving ? "Updating" : "Update"}
                 </button>
               </div>
             </motion.div>
@@ -593,50 +568,55 @@ export default function SettingsPage() {
         )}
       </AnimatePresence>
 
+      {/* Delete confirm */}
       <AnimatePresence>
         {showDeleteConfirm && (
           <motion.div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete account"
           >
             <motion.div
-              className="bg-[#11131a] rounded-2xl p-8 max-w-md w-full border border-[#1e2030] shadow-2xl"
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              className="w-full max-w-md rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-8 shadow-2xl"
+              initial={{ scale: 0.94, opacity: 0, y: 12 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.94, opacity: 0, y: 12 }}
+              transition={{ type: "spring", stiffness: 300, damping: 26 }}
             >
-              <div className="w-12 h-12 rounded-full bg-[#ef4444]/20 flex items-center justify-center mx-auto mb-4">
-                <svg className="w-6 h-6 text-[#ef4444]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--color-bad)_18%,transparent)]">
+                <ShieldAlert className="h-6 w-6 text-[var(--color-bad)]" strokeWidth={1.75} />
               </div>
-              <h3 className="text-lg font-bold text-[#f1f5f9] text-center mb-2">Delete Account?</h3>
-              <p className="text-sm text-[#64748b] text-center mb-6">
-                This action is permanent. All your progress, achievements, and data will be wiped.
+              <h2 className="mb-2 text-center font-display text-lg font-semibold text-[var(--color-ink)]">
+                Delete your account?
+              </h2>
+              <p className="mb-6 text-center text-sm text-[var(--color-ink-mut)]">
+                This is permanent. Your progress, achievements, and streak history are erased and can&apos;t be recovered.
               </p>
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowDeleteConfirm(false)}
                   disabled={deleting}
-                  className="flex-1 px-4 py-3 rounded-xl bg-[#1e2030] text-[#94a3b8] text-sm font-medium hover:text-[#e2e8f0] transition-colors"
+                  className="flex-1 rounded-xl border border-[var(--color-line-strong)] px-4 py-3 text-sm font-medium text-[var(--color-ink-soft)] transition-colors hover:text-[var(--color-ink)]"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteAccount}
                   disabled={deleting}
-                  className="flex-1 px-4 py-3 rounded-xl bg-[#ef4444] text-white text-sm font-semibold shadow-lg shadow-red-500/30 disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-bad)] px-4 py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 disabled:opacity-50"
                 >
-                  {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                  {deleting ? "Deleting..." : "Delete Forever"}
+                  {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {deleting ? "Deleting" : "Delete forever"}
                 </button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </AppShell>
   );
 }

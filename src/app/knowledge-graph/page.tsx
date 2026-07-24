@@ -2,16 +2,9 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Link from "next/link";
-import {
-  LayoutDashboard,
-  BookOpen,
-  TrendingUp,
-  Share2,
-  Settings,
-  GraduationCap,
-  Loader2,
-} from "lucide-react";
+import { X } from "lucide-react";
+import { AppShell } from "@/components/ui/AppShell";
+import { pathHex } from "@/lib/theme";
 
 interface GraphNode {
   id: string;
@@ -30,24 +23,21 @@ interface GraphNode {
 interface FilterOption {
   id: string;
   name: string;
-  color: string;
 }
 
 interface KGData {
-  nodes: { id: string; label: string; path: string; pathName: string; pathColor: string; completed: boolean; connections: string[] }[];
+  nodes: {
+    id: string;
+    label: string;
+    path: string;
+    pathName: string;
+    pathColor: string;
+    completed: boolean;
+    connections: string[];
+  }[];
   edges: { from: string; to: string }[];
   paths: { id: string; slug: string; title: string; color: string }[];
 }
-
-const navItems = [
-  { label: "Dashboard",       icon: LayoutDashboard, href: "/dashboard",       active: false },
-  { label: "Today's Lesson",  icon: BookOpen, href: "/lesson",          active: false },
-  { label: "Progress",        icon: TrendingUp, href: "/progress",        active: false },
-  { label: "Knowledge Graph", icon: Share2, href: "/knowledge-graph", active: true },
-  { label: "Settings",        icon: Settings, href: "/settings",        active: false },
-];
-
-
 
 function initNodes(rawNodes: KGData["nodes"], width: number, height: number): GraphNode[] {
   const centerX = width / 2;
@@ -62,7 +52,6 @@ function initNodes(rawNodes: KGData["nodes"], width: number, height: number): Gr
 }
 
 export default function KnowledgeGraphPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [kgData, setKgData] = useState<KGData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<string>("all");
@@ -147,12 +136,8 @@ export default function KnowledgeGraphPage() {
   }, [simulate]);
 
   const filters: FilterOption[] = [
-    { id: "all", name: "All Paths", color: "#6366F1" },
-    ...(kgData?.paths.map((p) => ({
-      id: p.slug,
-      name: p.title,
-      color: p.color,
-    })) ?? []),
+    { id: "all", name: "All paths" },
+    ...(kgData?.paths.map((p) => ({ id: p.slug, name: p.title })) ?? []),
   ];
 
   const visibleNodeIds = new Set(
@@ -168,264 +153,197 @@ export default function KnowledgeGraphPage() {
   );
 
   const selectedData = selectedNode ? nodes.find((n) => n.id === selectedNode) : null;
+  const masteredCount = nodes.filter((n) => n.completed).length;
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
-      </div>
-    );
-  }
+  const counter = (
+    <span className="tnum hidden items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3 py-1.5 text-sm sm:inline-flex">
+      <span className="font-semibold text-[var(--color-signal-hi)]">{masteredCount}</span>
+      <span className="text-[var(--color-ink-mut)]">/ {nodes.length} mastered</span>
+    </span>
+  );
 
   return (
-    <div className="min-h-screen bg-[#08090e] flex">
-      <motion.aside
-        className="hidden md:flex flex-col bg-[#0f1117]/80 backdrop-blur-sm border-r border-[#1e2030]"
-        animate={{ width: sidebarOpen ? 240 : 72 }}
-        transition={{ type: "spring", stiffness: 200, damping: 25 }}
-      >
-        <div className="flex items-center justify-between p-4 h-16 border-b border-[#1e2030]">
-          <Link href="/" className="flex items-center gap-2 overflow-hidden">
-            <div className="w-8 h-8 min-w-[32px] rounded-lg bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <GraduationCap className="w-4 h-4 text-white" />
-            </div>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.span
-                  className="text-lg font-bold text-[#f1f5f9] whitespace-nowrap"
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: "auto" }}
-                  exit={{ opacity: 0, width: 0 }}
-                >
-                  Dev<span className="text-[#6366F1]">Daily</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </Link>
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg hover:bg-[#1e2030] text-[#64748b] transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-        <nav className="flex-1 p-3 space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                item.active
-                  ? "bg-gradient-to-r from-[#6366F1]/20 to-transparent text-[#818cf8] border border-[#6366F1]/20"
-                  : "text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1e2030]/50"
-              }`}
-            >
-              <item.icon className={`w-4 h-4 ${item.active ? "text-[#818cf8]" : "text-[#475569]"}`} />
-              <AnimatePresence>
-                {sidebarOpen && (
-                  <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    {item.label}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </Link>
-          ))}
-        </nav>
-        <div className="p-3 border-t border-[#1e2030]">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366F1] to-[#4f46e5] flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-indigo-500/20">
-              U
-            </div>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="overflow-hidden">
-                  <div className="text-sm font-medium text-[#e2e8f0]">Learner</div>
-                  <div className="text-xs text-[#64748b]">Knowledge Graph</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </motion.aside>
-
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-[#0f1117]/90 backdrop-blur-md border-b border-[#1e2030] z-40 px-4 h-14 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <GraduationCap className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="text-base font-bold text-[#f1f5f9]">Dev<span className="text-[#6366F1]">Daily</span></span>
-        </Link>
-        <span className="text-xs text-[#64748b]">{nodes.filter((n) => n.completed).length}/{nodes.length} mastered</span>
-      </div>
-
-      <div className="flex-1 flex flex-col overflow-hidden pt-14 md:pt-0">
-        <div className="px-4 sm:px-8 py-4 sm:py-6 border-b border-[#1e2030]">
-          <div className="max-w-5xl mx-auto">
-            <motion.div
-              className="md:flex items-center justify-between mb-4 hidden"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <div>
-                <h1 className="text-2xl font-bold text-[#f1f5f9] tracking-tight">Knowledge Graph</h1>
-                <p className="text-[#64748b] text-sm mt-1">Explore how concepts connect across learning paths.</p>
-              </div>
-              <div className="text-xs text-[#64748b] bg-[#11131a] px-3 py-1.5 rounded-full border border-[#1e2030]">
-                <span className="text-[#818cf8] font-semibold">{nodes.filter((n) => n.completed).length}</span> / {nodes.length} concepts mastered
-              </div>
-            </motion.div>
-
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-              {filters.map((f) => (
+    <AppShell title="Knowledge graph" action={counter}>
+      <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col md:min-h-[calc(100dvh-4rem)]">
+        {/* Filter row */}
+        <div className="border-b border-[var(--color-line)] px-4 py-4 sm:px-8">
+          <div className="mx-auto flex max-w-5xl gap-2 overflow-x-auto pb-1">
+            {filters.map((f) => {
+              const active = activeFilter === f.id;
+              const c = f.id === "all" ? "var(--color-signal)" : pathHex(f.id);
+              return (
                 <button
                   key={f.id}
-                  onClick={() => { setActiveFilter(f.id); setSelectedNode(null); }}
-                  className={`shrink-0 px-4 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-                    activeFilter === f.id
-                      ? "bg-[#6366F1]/20 text-[#818cf8] border-[#6366F1]/40"
-                      : "bg-[#11131a] text-[#64748b] border-[#1e2030] hover:border-[#6366F1]/20"
-                  }`}
+                  onClick={() => {
+                    setActiveFilter(f.id);
+                    setSelectedNode(null);
+                  }}
+                  className="shrink-0 rounded-lg border px-4 py-1.5 text-xs font-medium transition-colors"
+                  style={
+                    active
+                      ? {
+                          color: c,
+                          borderColor: `color-mix(in oklab, ${c} 40%, transparent)`,
+                          background: `color-mix(in oklab, ${c} 12%, transparent)`,
+                        }
+                      : undefined
+                  }
                 >
-                  {f.name}
+                  <span className={active ? "" : "text-[var(--color-ink-mut)]"}>{f.name}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
 
-        <div ref={containerRef} className="flex-1 relative">
-          <svg
-            ref={svgRef}
-            width="100%"
-            height="100%"
-            className="w-full h-full"
-            style={{ minHeight: 400 }}
-          >
-            <defs>
-              <filter id="glow">
-                <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-                <feMerge>
-                  <feMergeNode in="coloredBlur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
+        {/* Graph canvas */}
+        <div ref={containerRef} className="dotgrid relative flex-1">
+          {loading ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex flex-col items-center gap-3 text-[var(--color-ink-mut)]">
+                <span className="pulse-dot h-3 w-3 rounded-full bg-[var(--color-signal)]" />
+                <span className="text-sm">Mapping your concepts…</span>
+              </div>
+            </div>
+          ) : (
+            <svg ref={svgRef} width="100%" height="100%" className="h-full w-full" style={{ minHeight: 400 }}>
+              <defs>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                  <feMerge>
+                    <feMergeNode in="coloredBlur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
 
-            {visibleEdges.map((edge) => {
-              const from = nodes.find((n) => n.id === edge.from);
-              const to = nodes.find((n) => n.id === edge.to);
-              if (!from || !to) return null;
-              const isActive = hoveredNode === edge.from || hoveredNode === edge.to;
-              return (
-                <line
-                  key={`${edge.from}-${edge.to}`}
-                  x1={from.x}
-                  y1={from.y}
-                  x2={to.x}
-                  y2={to.y}
-                  stroke={isActive ? "#6366F1" : "#1e2030"}
-                  strokeWidth={isActive ? 2 : 1}
-                  opacity={isActive ? 0.6 : 0.3}
-                  className="transition-all duration-300"
-                />
-              );
-            })}
-
-            {nodes
-              .filter((n) => visibleNodeIds.has(n.id))
-              .map((node) => {
-                const isHovered = hoveredNode === node.id;
-                const isSelected = selectedNode === node.id;
-                const radius = isHovered || isSelected ? 28 : 22;
+              {visibleEdges.map((edge) => {
+                const from = nodes.find((n) => n.id === edge.from);
+                const to = nodes.find((n) => n.id === edge.to);
+                if (!from || !to) return null;
+                const isActive = hoveredNode === edge.from || hoveredNode === edge.to;
                 return (
-                  <g
-                    key={node.id}
-                    onMouseEnter={() => setHoveredNode(node.id)}
-                    onMouseLeave={() => setHoveredNode(null)}
-                    onClick={() => setSelectedNode(node.id === selectedNode ? null : node.id)}
-                    className="cursor-pointer"
-                    style={{ filter: isHovered || isSelected ? "url(#glow)" : undefined }}
-                  >
-                    {isSelected && (
-                      <circle cx={node.x} cy={node.y} r={36} fill={node.pathColor} opacity={0.1} />
-                    )}
-                    <circle
-                      cx={node.x}
-                      cy={node.y}
-                      r={radius}
-                      fill={node.completed ? node.pathColor : "#161a25"}
-                      stroke={node.pathColor}
-                      strokeWidth={isHovered ? 2.5 : 1.5}
-                      opacity={node.completed ? 1 : 0.7}
-                      className="transition-all duration-200"
-                    />
-                    {node.completed && (
-                      <text x={node.x} y={node.y + 1} textAnchor="middle" dominantBaseline="central" fill="white" fontSize={10} fontWeight="bold">
-                        ✓
-                      </text>
-                    )}
-                    <text
-                      x={node.x}
-                      y={node.y + radius + 14}
-                      textAnchor="middle"
-                      fill={isHovered ? "#e2e8f0" : "#94a3b8"}
-                      fontSize={10}
-                      fontWeight={isHovered ? 600 : 400}
-                      className="transition-all duration-200"
-                    >
-                      {node.label}
-                    </text>
-                  </g>
+                  <line
+                    key={`${edge.from}-${edge.to}`}
+                    x1={from.x}
+                    y1={from.y}
+                    x2={to.x}
+                    y2={to.y}
+                    stroke={isActive ? "#bef264" : "#313641"}
+                    strokeWidth={isActive ? 2 : 1}
+                    opacity={isActive ? 0.7 : 0.35}
+                    className="transition-all duration-300"
+                  />
                 );
               })}
-          </svg>
 
-          {nodes.filter((n) => visibleNodeIds.has(n.id)).length === 0 && nodes.length > 0 && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <p className="text-sm text-[#475569]">No concepts match this filter.</p>
+              {nodes
+                .filter((n) => visibleNodeIds.has(n.id))
+                .map((node) => {
+                  const isHovered = hoveredNode === node.id;
+                  const isSelected = selectedNode === node.id;
+                  const radius = isHovered || isSelected ? 28 : 22;
+                  const c = pathHex(node.path);
+                  return (
+                    <g
+                      key={node.id}
+                      onMouseEnter={() => setHoveredNode(node.id)}
+                      onMouseLeave={() => setHoveredNode(null)}
+                      onClick={() => setSelectedNode(node.id === selectedNode ? null : node.id)}
+                      className="cursor-pointer"
+                      style={{ filter: isHovered || isSelected ? "url(#glow)" : undefined }}
+                    >
+                      {isSelected && <circle cx={node.x} cy={node.y} r={36} fill={c} opacity={0.12} />}
+                      <circle
+                        cx={node.x}
+                        cy={node.y}
+                        r={radius}
+                        fill={node.completed ? c : "#16181e"}
+                        stroke={c}
+                        strokeWidth={isHovered ? 2.5 : 1.5}
+                        opacity={node.completed ? 1 : 0.7}
+                        className="transition-all duration-200"
+                      />
+                      {node.completed && (
+                        <text
+                          x={node.x}
+                          y={node.y + 1}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill="#0a0b0d"
+                          fontSize={11}
+                          fontWeight="bold"
+                        >
+                          ✓
+                        </text>
+                      )}
+                      <text
+                        x={node.x}
+                        y={node.y + radius + 14}
+                        textAnchor="middle"
+                        fill={isHovered ? "#f4f4f2" : "#7b7e87"}
+                        fontSize={10}
+                        fontWeight={isHovered ? 600 : 400}
+                        className="transition-all duration-200"
+                      >
+                        {node.label}
+                      </text>
+                    </g>
+                  );
+                })}
+            </svg>
+          )}
+
+          {!loading && nodes.filter((n) => visibleNodeIds.has(n.id)).length === 0 && nodes.length > 0 && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <p className="text-sm text-[var(--color-ink-faint)]">No concepts match this filter.</p>
             </div>
           )}
         </div>
 
+        {/* Selected detail dock */}
         <AnimatePresence>
           {selectedData && (
             <motion.div
               initial={{ y: 80, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 80, opacity: 0 }}
-              className="border-t border-[#1e2030] bg-[#0f1117] px-4 sm:px-8 py-4"
+              className="border-t border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-4 sm:px-8"
             >
-              <div className="max-w-5xl mx-auto flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold text-white"
-                    style={{ background: selectedData.pathColor }}
+              <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-4">
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-mono text-sm font-bold"
+                    style={{
+                      background: `color-mix(in oklab, ${pathHex(selectedData.path)} 18%, transparent)`,
+                      color: pathHex(selectedData.path),
+                    }}
                   >
                     {selectedData.label[0]}
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-[#f1f5f9]">{selectedData.label}</div>
-                    <div className="text-xs text-[#64748b]">
-                      {selectedData.pathName} Path &middot;{" "}
-                      {selectedData.completed ? "✓ Completed" : "Not yet started"}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-[var(--color-ink)]">
+                      {selectedData.label}
+                    </div>
+                    <div className="text-xs text-[var(--color-ink-mut)]">
+                      {selectedData.pathName} · {selectedData.completed ? "Completed" : "Not yet started"}
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-[#64748b]">
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="hidden text-xs text-[var(--color-ink-mut)] sm:inline">
                     {selectedData.connections.length > 0
-                      ? `Connects to ${selectedData.connections.length} concept${selectedData.connections.length > 1 ? "s" : ""}`
+                      ? `Connects to ${selectedData.connections.length} concept${
+                          selectedData.connections.length > 1 ? "s" : ""
+                        }`
                       : "End of path"}
                   </span>
                   <button
                     onClick={() => setSelectedNode(null)}
-                    className="p-1.5 rounded-lg hover:bg-[#1e2030] text-[#64748b] transition-colors"
+                    aria-label="Close detail"
+                    className="rounded-lg p-1.5 text-[var(--color-ink-mut)] transition-colors hover:bg-[var(--color-surface-2)] hover:text-[var(--color-ink)]"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <X className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </div>
               </div>
@@ -433,6 +351,6 @@ export default function KnowledgeGraphPage() {
           )}
         </AnimatePresence>
       </div>
-    </div>
+    </AppShell>
   );
 }

@@ -2,123 +2,102 @@
 
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
+import { Quote } from "lucide-react";
 
 const testimonials = [
   {
-    quote: "I used to spend hours on YouTube watching tutorials and retaining nothing. DevDaily's 10-minute format changed everything. Six months in, and I finally understand how the browser actually works.",
-    name: "Alex Chen",
-    role: "Junior Frontend Developer",
-    image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop&crop=face",
+    quote:
+      "I used to lose whole evenings to tutorials and retain none of it. The ten-minute format flipped that. Six months in, I actually understand how the browser paints a frame.",
+    name: "Ade Olatunji",
+    role: "Frontend developer, Lagos",
+    image: "https://i.pravatar.cc/120?img=12",
+    span: "sm:row-span-2",
   },
   {
-    quote: "The structured progression is what sets DevDaily apart. Instead of jumping between random topics, I'm building real depth — one concept at a time. The interview prep alone is worth it.",
-    name: "Sarah Mitchell",
-    role: "Bootcamp Graduate",
-    image: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop&crop=face",
+    quote:
+      "The ordering is the thing. I stopped bouncing between random topics and started building real depth.",
+    name: "Priya Ramachandran",
+    role: "Bootcamp grad",
+    image: "https://i.pravatar.cc/120?img=45",
+    span: "",
   },
   {
-    quote: "After 10 years of building things without truly understanding them, DevDaily helped me fill the gaps. The 'Explain Like I'm 12' feature is surprisingly effective even for experienced devs.",
-    name: "Marcus Johnson",
-    role: "Senior Engineer",
-    image: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop&crop=face",
+    quote:
+      "Ten years shipping code without fully understanding it. DevDaily quietly filled the gaps I was too embarrassed to admit I had.",
+    name: "Marcus Bähr",
+    role: "Staff engineer",
+    image: "https://i.pravatar.cc/120?img=33",
+    span: "",
+  },
+  {
+    quote:
+      "The 'go deep' tutor mode reads like a senior sitting next to me. My streak is at 84 and I'm not stopping.",
+    name: "Sofia Marchetti",
+    role: "Backend engineer",
+    image: "https://i.pravatar.cc/120?img=27",
+    span: "sm:row-span-2",
+  },
+  {
+    quote: "Interview prep baked into every concept meant I walked in calm. Got the offer.",
+    name: "Daniel Kim",
+    role: "New grad, SRE",
+    image: "https://i.pravatar.cc/120?img=52",
+    span: "",
   },
 ];
 
-const cardVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      delay: i * 0.15,
-      type: "spring" as const,
-      stiffness: 80,
-      damping: 15,
-    },
-  }),
-};
-
 export function Testimonials() {
   const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  const inView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
-    <section className="relative py-28 sm:py-36 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="max-w-2xl mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold text-[#FAFAFA] tracking-tight">
-            What learners are saying
+    <section className="relative overflow-hidden py-28 sm:py-36">
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
+        <div className="mb-14 max-w-2xl">
+          <span className="eyebrow">from the desk</span>
+          <h2 className="display-tight mt-4 font-display text-4xl font-semibold text-[var(--color-ink)] sm:text-5xl">
+            Engineers who kept the streak
           </h2>
-          <p className="text-lg text-[#A3A3A3] mt-4">
-            From junior devs to senior engineers — DevDaily fits every level.
+          <p className="prose-mut mt-5 text-lg">
+            From first-job juniors to staff engineers filling old gaps.
           </p>
         </div>
 
-        <div ref={ref} className="space-y-6">
-          {/* Row 1: two cards */}
-          <div className="grid md:grid-cols-2 gap-6">
-            {testimonials.slice(0, 2).map((t, i) => (
-              <motion.div
-                key={t.name}
-                custom={i}
-                variants={cardVariants}
-                initial="hidden"
-                animate={isInView ? "visible" : "hidden"}
-                className="p-8 sm:p-10 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 shadow-lg shadow-black/20"
-              >
-                <svg className="w-6 h-6 text-white/30 mb-4" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H14.017zM0 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151C7.546 6.068 5.983 8.789 5.983 11H10v10H0z" />
-                </svg>
-                <p className="text-[#D4D4D4] leading-relaxed mb-8 text-sm sm:text-base">
-                  {t.quote}
-                </p>
-                <div className="flex items-center gap-3">
-                  <img
-                    src={t.image}
-                    alt={t.name}
-                    className="w-10 h-10 rounded-full object-cover ring-2 ring-white"
-                  />
-                  <div>
-                    <div className="text-sm font-semibold text-[#FAFAFA]">
-                      {t.name}
-                    </div>
-                    <div className="text-xs text-[#A3A3A3]">{t.role}</div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Row 2: single centered card */}
-          <div className="flex justify-center">
-            <motion.div
-              custom={2}
-              variants={cardVariants}
-              initial="hidden"
-              animate={isInView ? "visible" : "hidden"}
-              className="w-full md:w-2/3 p-8 sm:p-10 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 shadow-lg shadow-black/20"
+        <div
+          ref={ref}
+          className="grid auto-rows-[1fr] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
+          {testimonials.map((t, i) => (
+            <motion.figure
+              key={t.name}
+              initial={{ opacity: 0, y: 24 }}
+              animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+              transition={{ delay: i * 0.1, type: "spring", stiffness: 90, damping: 18 }}
+              className={`flex flex-col justify-between rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 ${t.span}`}
             >
-              <svg className="w-6 h-6 text-white/30 mb-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10H14.017zM0 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151C7.546 6.068 5.983 8.789 5.983 11H10v10H0z" />
-              </svg>
-              <p className="text-[#D4D4D4] leading-relaxed mb-8 text-sm sm:text-base">
-                {testimonials[2].quote}
-              </p>
-              <div className="flex items-center gap-3">
+              <div>
+                <Quote className="mb-4 h-5 w-5 text-[var(--color-signal)]" />
+                <blockquote className="text-[15px] leading-relaxed text-[var(--color-ink-soft)]">
+                  {t.quote}
+                </blockquote>
+              </div>
+              <figcaption className="mt-7 flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={testimonials[2].image}
-                  alt={testimonials[2].name}
-                  className="w-10 h-10 rounded-full object-cover ring-2 ring-white"
+                  src={t.image}
+                  alt={`${t.name}, ${t.role}`}
+                  width={40}
+                  height={40}
+                  className="h-10 w-10 rounded-xl object-cover"
+                  loading="lazy"
                 />
                 <div>
-                  <div className="text-sm font-semibold text-[#FAFAFA]">
-                    {testimonials[2].name}
-                  </div>
-                  <div className="text-xs text-[#A3A3A3]">{testimonials[2].role}</div>
+                  <div className="text-sm font-semibold text-[var(--color-ink)]">{t.name}</div>
+                  <div className="text-xs text-[var(--color-ink-mut)]">{t.role}</div>
                 </div>
-              </div>
-            </motion.div>
-          </div>
+              </figcaption>
+            </motion.figure>
+          ))}
         </div>
       </div>
     </section>

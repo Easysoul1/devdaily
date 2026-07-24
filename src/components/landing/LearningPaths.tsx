@@ -1,89 +1,133 @@
 "use client";
 
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import { SectionReveal } from "@/components/ui/SectionReveal";
 import { learningPaths } from "@/lib/utils";
 
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.12 },
-  },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { type: "spring" as const, stiffness: 80, damping: 16 },
-  },
-};
-
 export function LearningPaths() {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true });
+  const [active, setActive] = useState(learningPaths[0].id);
+  const selected = learningPaths.find((p) => p.id === active) ?? learningPaths[0];
 
   return (
     <section id="paths" className="relative py-28 sm:py-36">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <SectionReveal className="max-w-2xl mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold text-[#FAFAFA] tracking-tight">
-            Choose your journey
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
+        <SectionReveal className="mb-14 max-w-2xl">
+          <span className="eyebrow">the curriculum</span>
+          <h2 className="display-tight mt-4 font-display text-4xl font-semibold text-[var(--color-ink)] sm:text-5xl">
+            Four tracks. Pick where you&apos;re headed.
           </h2>
-          <p className="text-lg text-[#A3A3A3] mt-4">
-            Four carefully curated paths. Each concept builds on the last — in the right order.
+          <p className="prose-mut mt-5 text-lg">
+            Each path is a dependency graph, not a playlist. Concepts unlock in the
+            order that actually builds understanding.
           </p>
         </SectionReveal>
 
-        <motion.div
-          ref={ref}
-          className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5"
-          variants={containerVariants}
-          initial="hidden"
-          animate={isInView ? "visible" : "hidden"}
-        >
-          {learningPaths.map((path) => (
-            <motion.div
-              key={path.id}
-              variants={cardVariants}
-              className="group relative p-6 sm:p-8 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 hover:bg-white/10 hover:shadow-lg hover:shadow-black/20 transition-all duration-300"
-            >
-              {/* Icon */}
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-white mb-5"
-                style={{ backgroundColor: path.color }}
-              >
-                <path.icon className="w-5 h-5" />
-              </div>
-
-              <h3 className="text-lg font-bold text-[#FAFAFA] mb-2">
-                {path.title}
-              </h3>
-              <p className="text-sm text-[#A3A3A3] leading-relaxed mb-5">
-                {path.description}
-              </p>
-
-              {/* Topics */}
-              <div className="flex flex-wrap gap-1.5">
-                {path.topics.slice(0, 4).map((topic) => (
+        <div className="grid gap-6 lg:grid-cols-[380px_1fr] lg:gap-10">
+          {/* selector list */}
+          <div className="flex flex-col gap-2.5">
+            {learningPaths.map((path) => {
+              const isActive = path.id === active;
+              return (
+                <button
+                  key={path.id}
+                  onClick={() => setActive(path.id)}
+                  className={`group relative flex items-center gap-4 rounded-2xl border p-4 text-left transition-colors duration-200 ${
+                    isActive
+                      ? "border-[var(--color-line-strong)] bg-[var(--color-surface)]"
+                      : "border-[var(--color-line)] bg-transparent hover:bg-[var(--color-surface-2)]"
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="path-active-edge"
+                      className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-full"
+                      style={{ background: path.color }}
+                      transition={{ type: "spring", stiffness: 400, damping: 32 }}
+                    />
+                  )}
                   <span
-                    key={topic}
-                    className="px-2 py-0.5 rounded-md text-xs font-medium bg-white/10 text-[#D4D4D4] border border-white/15"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+                    style={{
+                      background: `color-mix(in oklab, ${path.color} 16%, transparent)`,
+                      color: path.color,
+                    }}
                   >
-                    {topic}
+                    <path.icon className="h-5 w-5" strokeWidth={1.75} />
                   </span>
-                ))}
-                {path.topics.length > 4 && (
-                  <span className="px-2 py-0.5 rounded-md text-xs font-medium text-[#A3A3A3]">
-                    +{path.topics.length - 4}
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-display text-base font-semibold text-[var(--color-ink)]">
+                      {path.title}
+                    </span>
+                    <span className="mt-0.5 block truncate text-sm text-[var(--color-ink-mut)]">
+                      {path.topics.length} concepts
+                    </span>
                   </span>
-                )}
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
+                  <ArrowUpRight
+                    className={`h-4 w-4 shrink-0 transition-all duration-200 ${
+                      isActive
+                        ? "text-[var(--color-ink-soft)] opacity-100"
+                        : "text-[var(--color-ink-mut)] opacity-0 group-hover:opacity-100"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* detail panel */}
+          <div className="relative min-h-[420px] overflow-hidden rounded-[var(--radius-2xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-8 sm:p-10">
+            <div
+              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-30 blur-3xl"
+              style={{ background: selected.color }}
+            />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={selected.id}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                className="relative"
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="flex h-12 w-12 items-center justify-center rounded-xl"
+                    style={{
+                      background: `color-mix(in oklab, ${selected.color} 16%, transparent)`,
+                      color: selected.color,
+                    }}
+                  >
+                    <selected.icon className="h-6 w-6" strokeWidth={1.75} />
+                  </span>
+                  <h3 className="font-display text-2xl font-semibold text-[var(--color-ink)]">
+                    {selected.title}
+                  </h3>
+                </div>
+
+                <p className="prose-mut mt-5 max-w-xl">{selected.description}</p>
+
+                <div className="mt-8">
+                  <span className="eyebrow">the sequence</span>
+                  <ol className="mt-4 flex flex-wrap gap-2">
+                    {selected.topics.map((topic, i) => (
+                      <li
+                        key={topic}
+                        className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-base)] px-3 py-1.5 text-sm text-[var(--color-ink-soft)]"
+                      >
+                        <span className="font-mono text-xs text-[var(--color-ink-faint)]">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        {topic}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
       </div>
     </section>
   );

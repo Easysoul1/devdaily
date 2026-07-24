@@ -301,28 +301,28 @@ export const Calendar = ({
   );
 
   const palette: CalendarPalette = {
-    cardBackground: "#11131a",
-    cardBorder: "1px solid #1e2030",
+    cardBackground: "#111318",
+    cardBorder: "1px solid #22252d",
     cardShadow: "none",
-    textPrimary: "#f1f5f9",
-    textMuted: "#94a3b8",
-    textDim: "rgba(148, 163, 184, 0.35)",
-    titleColor: "#f1f5f9",
-    navBackground: "#171717",
-    navForeground: "#f5f5f5",
-    navHoverBackground: "rgba(255, 255, 255, 0.14)",
-    dayHoverBackground: "#1a1a1a",
+    textPrimary: "#f4f4f2",
+    textMuted: "#7b7e87",
+    textDim: "rgba(123, 126, 135, 0.35)",
+    titleColor: "#f4f4f2",
+    navBackground: "#16181e",
+    navForeground: "#f4f4f2",
+    navHoverBackground: "rgba(190, 242, 100, 0.14)",
+    dayHoverBackground: "#1a1d24",
     dayHoverShadow:
-      "0 12px 22px -18px rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.08)",
-    selectedGradient: "linear-gradient(135deg, #6366F1, #818cf8)",
-    selectedForeground: "#ffffff",
-    todayDot: "#818cf8",
-    footerBorder: "1px solid #1e2030",
-    focusRing: "rgba(99, 102, 241, 0.45)",
-    popoverBackground: "#161a25",
-    popoverBorder: "1px solid #1e2030",
-    popoverShadow: "0 24px 60px -20px rgba(0, 0, 0, 0.65)",
-    pickerHoverBackground: "rgba(255, 255, 255, 0.08)",
+      "0 12px 22px -18px rgba(190, 242, 100, 0.25), inset 0 0 0 1px rgba(190, 242, 100, 0.12)",
+    selectedGradient: "#bef264",
+    selectedForeground: "#0a0b0d",
+    todayDot: "#bef264",
+    footerBorder: "1px solid #22252d",
+    focusRing: "rgba(190, 242, 100, 0.5)",
+    popoverBackground: "#16181e",
+    popoverBorder: "1px solid #22252d",
+    popoverShadow: "0 24px 60px -20px rgba(0, 0, 0, 0.7)",
+    pickerHoverBackground: "rgba(255, 255, 255, 0.06)",
   };
 
   const [internalMonth, setInternalMonth] = useState<Date>(() => initialMonth);
@@ -1213,8 +1213,8 @@ const DayCell = ({
             position: "absolute",
             inset: 0,
             borderRadius: dimensions.dayCellRadius,
-            background: "rgba(99,102,241,0.15)",
-            border: "1px solid rgba(99,102,241,0.3)",
+            background: "rgba(190,242,100,0.14)",
+            border: "1px solid rgba(190,242,100,0.3)",
           }}
           transition={{ delay: index * 0.012, duration: 0.3, ease: SPRING_EASE }}
         />

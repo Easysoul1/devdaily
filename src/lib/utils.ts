@@ -9,7 +9,7 @@ export const learningPaths = [
     id: "frontend",
     title: "Frontend",
     description: "Master browser internals, React, rendering, and modern frontend systems.",
-    color: "#2563EB",
+    color: "#6ea8fe",
     topics: [
       "Internet Fundamentals",
       "Browser Architecture",
@@ -27,7 +27,7 @@ export const learningPaths = [
     id: "backend",
     title: "Backend",
     description: "Build production-grade backends with APIs, databases, caching, and distributed systems.",
-    color: "#059669",
+    color: "#4fd1a1",
     topics: [
       "HTTP & REST APIs",
       "Auth & Authorization",
@@ -45,7 +45,7 @@ export const learningPaths = [
     id: "devops",
     title: "DevOps",
     description: "Learn containers, orchestration, CI/CD, cloud infrastructure and reliability.",
-    color: "#D97706",
+    color: "#f0a868",
     topics: [
       "Linux & Networking",
       "DNS & Containers",
@@ -62,7 +62,7 @@ export const learningPaths = [
     id: "system-design",
     title: "System Design",
     description: "Architect scalable systems with load balancing, sharding, queues, and high availability.",
-    color: "#7C3AED",
+    color: "#b79cf0",
     topics: [
       "Scalability",
       "Load Balancing",

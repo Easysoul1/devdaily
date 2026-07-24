@@ -4,85 +4,77 @@ import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 
 const steps = [
-  { number: "01", title: "Pick your path", description: "Choose Frontend, Backend, DevOps, or System Design." },
-  { number: "02", title: "One concept a day", description: "Each day brings one carefully ordered concept — no skipping ahead." },
-  { number: "03", title: "Understand deeply", description: "Every lesson covers the why, how, and real-world use — not just syntax." },
-  { number: "04", title: "Test yourself", description: "A quick 5-question quiz locks in retention. No grades, just understanding." },
-  { number: "05", title: "Build your knowledge graph", description: "Watch your understanding grow as concepts connect into a complete mental model." },
-];
-
-const lineVariants = {
-  hidden: { scaleY: 0 },
-  visible: {
-    scaleY: 1,
-    transition: { duration: 1, ease: [0.25, 0.1, 0.25, 1] as const },
+  {
+    number: "01",
+    title: "Pick your path",
+    description: "Frontend, Backend, DevOps, or System Design. You can switch or run more than one.",
   },
-};
-
-const stepVariants = {
-  hidden: { opacity: 0, x: -20 },
-  visible: (i: number) => ({
-    opacity: 1,
-    x: 0,
-    transition: {
-      delay: i * 0.1,
-      type: "spring" as const,
-      stiffness: 100,
-      damping: 20,
-    },
-  }),
-};
+  {
+    number: "02",
+    title: "One concept lands each morning",
+    description: "Sequenced by prerequisite, not by playlist. No skipping ahead to the shiny stuff.",
+  },
+  {
+    number: "03",
+    title: "Read for the why",
+    description: "The problem it solves, how it works underneath, and where it bites in production.",
+  },
+  {
+    number: "04",
+    title: "Prove it with a quiz",
+    description: "Five quick questions. No grade — just the recall that makes it stick.",
+  },
+  {
+    number: "05",
+    title: "Watch the graph fill in",
+    description: "Concepts connect into a mental model you can actually see growing.",
+  },
+];
 
 export function HowItWorks() {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
 
   return (
-    <section id="how-it-works" className="relative py-28 sm:py-36 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="max-w-2xl mb-16">
-          <h2 className="text-4xl sm:text-5xl font-bold text-[#FAFAFA] tracking-tight">
-            How it works
+    <section id="how-it-works" className="relative overflow-hidden py-28 sm:py-36">
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
+        <div className="mb-16 max-w-2xl">
+          <span className="eyebrow">the loop</span>
+          <h2 className="display-tight mt-4 font-display text-4xl font-semibold text-[var(--color-ink)] sm:text-5xl">
+            The daily rhythm
           </h2>
-          <p className="text-lg text-[#A3A3A3] mt-4">
-            Five minutes to read. Five to understand. <span className="font-accent">A lifetime of mastery.</span>
+          <p className="prose-mut mt-5 text-lg">
+            Five minutes to read, five to understand. Repeat tomorrow. The compounding
+            does the rest.
           </p>
         </div>
 
-        {/* Timeline */}
         <div ref={ref} className="relative max-w-2xl">
-          {/* Vertical line */}
+          {/* draw-on vertical line */}
           <motion.div
-            className="absolute left-[19px] top-2 bottom-2 w-[1.5px] bg-white/20 origin-top"
-            variants={lineVariants}
-            initial="hidden"
-            animate={isInView ? "visible" : "hidden"}
+            className="absolute bottom-3 left-[23px] top-3 w-px origin-top bg-gradient-to-b from-[var(--color-signal)] via-[var(--color-line-strong)] to-transparent"
+            initial={{ scaleY: 0 }}
+            animate={isInView ? { scaleY: 1 } : { scaleY: 0 }}
+            transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
           />
 
-          {/* Steps */}
-          <div className="space-y-10">
+          <div className="space-y-9">
             {steps.map((step, i) => (
               <motion.div
                 key={step.number}
-                className="relative flex items-start gap-6 pl-0"
-                custom={i}
-                variants={stepVariants}
-                initial="hidden"
-                animate={isInView ? "visible" : "hidden"}
+                className="relative flex items-start gap-6"
+                initial={{ opacity: 0, x: -16 }}
+                animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -16 }}
+                transition={{ delay: 0.15 + i * 0.12, type: "spring", stiffness: 110, damping: 20 }}
               >
-                {/* Number circle */}
-                <div className="relative z-10 flex-shrink-0">
-                  <div className="w-10 h-10 rounded-full bg-accent border border-[#E5E5E5] flex items-center justify-center text-xs font-bold text-[#FAFAFA] shadow-sm">
-                    {step.number}
-                  </div>
+                <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-surface)] font-mono text-sm font-semibold text-[var(--color-signal)]">
+                  {step.number}
                 </div>
-
-                {/* Content */}
-                <div className="flex-1 pt-1">
-                  <h3 className="text-lg font-semibold text-[#FAFAFA]">
+                <div className="pt-1.5">
+                  <h3 className="font-display text-lg font-semibold text-[var(--color-ink)]">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-[#A3A3A3] mt-1 leading-relaxed">
+                  <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-[var(--color-ink-mut)]">
                     {step.description}
                   </p>
                 </div>

@@ -25,32 +25,34 @@ export function ProgressBar({
 }: ProgressBarProps) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true });
-  const percentage = Math.round((value / max) * 100);
+  const percentage = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
 
   return (
     <div ref={ref} className={className}>
       {(showLabel || label) && (
         <div className="flex justify-between items-center mb-2">
           {label && (
-            <span className="text-sm font-medium text-[#94a3b8]">{label}</span>
+            <span className="text-sm font-medium text-[var(--color-ink-soft)] tnum">
+              {label}
+            </span>
           )}
           {showLabel && (
-            <span className="text-sm font-semibold text-[#e2e8f0]">
+            <span className="text-sm font-semibold text-[var(--color-ink)] tnum">
               {percentage}%
             </span>
           )}
         </div>
       )}
-      <div className="h-2 bg-[#1e2030] rounded-full overflow-hidden">
+      <div className="h-1.5 bg-[var(--color-surface-3)] rounded-full overflow-hidden">
         <motion.div
           className={`h-full rounded-full ${
             variant === "gradient"
-              ? "bg-gradient-to-r from-[#6366F1] to-[#818cf8]"
-              : "bg-[#6366F1]"
+              ? "bg-gradient-to-r from-[var(--color-signal-lo)] to-[var(--color-signal)]"
+              : "bg-[var(--color-signal)]"
           } ${barClassName}`}
           initial={{ width: 0 }}
           animate={isInView ? { width: `${percentage}%` } : { width: 0 }}
-          transition={{ duration: 0.8, ease: [0.25, 0.1, 0.25, 1], delay: 0.2 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
         />
       </div>
     </div>

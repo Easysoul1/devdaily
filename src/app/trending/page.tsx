@@ -1,233 +1,256 @@
-"use client"
+"use client";
 
-import { useEffect, useState, useCallback } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
-  Loader2, RefreshCw, ExternalLink, Sparkles,
-  Code2, BookOpen, MessageCircle, Newspaper, FileText, GitBranch,
-  Zap, AlertCircle,
-} from "lucide-react"
+  Loader2,
+  RefreshCw,
+  ExternalLink,
+  Sparkles,
+  Code2,
+  BookOpen,
+  MessageCircle,
+  Newspaper,
+  FileText,
+  GitBranch,
+  Zap,
+  AlertCircle,
+} from "lucide-react";
+import { AppShell } from "@/components/ui/AppShell";
+import { PageContainer, EmptyState, Skeleton, DifficultyTag } from "@/components/ui/primitives";
 
 const sourceMeta: Record<string, { label: string; color: string; icon: typeof Code2 }> = {
-  stackoverflow: { label: "Stack Overflow", color: "#F58025", icon: Code2 },
-  devto: { label: "Dev.to", color: "#0A0A0A", icon: BookOpen },
-  reddit: { label: "Reddit", color: "#FF4500", icon: MessageCircle },
-  hackernews: { label: "Hacker News", color: "#FF6600", icon: Newspaper },
-  medium: { label: "Medium", color: "#000000", icon: FileText },
-  github: { label: "GitHub Trending", color: "#6e40c9", icon: GitBranch },
-}
+  stackoverflow: { label: "Stack Overflow", color: "#f0a868", icon: Code2 },
+  devto: { label: "Dev.to", color: "#6ea8fe", icon: BookOpen },
+  reddit: { label: "Reddit", color: "#f0a868", icon: MessageCircle },
+  hackernews: { label: "Hacker News", color: "#f0a868", icon: Newspaper },
+  medium: { label: "Medium", color: "#b6b8bd", icon: FileText },
+  github: { label: "GitHub trending", color: "#b79cf0", icon: GitBranch },
+};
 
 type Topic = {
-  id: string
-  sourceUrl: string
-  sourceTitle: string
-  source: string
-  sourceScore: number | null
-  aiSummary: string | null
-  aiDifficulty: string | null
-  aiTags: string | null
-  processed: boolean
-  createdAt: string
-}
+  id: string;
+  sourceUrl: string;
+  sourceTitle: string;
+  source: string;
+  sourceScore: number | null;
+  aiSummary: string | null;
+  aiDifficulty: string | null;
+  aiTags: string | null;
+  processed: boolean;
+  createdAt: string;
+};
 
 export default function TrendingPage() {
-  const router = useRouter()
-  const [topics, setTopics] = useState<Topic[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [treating, setTreating] = useState<string | null>(null)
-  const [error, setError] = useState("")
+  const router = useRouter();
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [treating, setTreating] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
   const fetchTopics = useCallback(async () => {
     try {
-      const res = await fetch("/api/trending")
-      if (!res.ok) throw new Error("Failed to load")
-      const data = await res.json()
-      setTopics(data.topics)
+      const res = await fetch("/api/trending");
+      if (!res.ok) throw new Error("Failed to load");
+      const data = await res.json();
+      setTopics(data.topics);
     } catch {
-      setError("Could not load trending topics.")
+      setError("Couldn't load trending topics. Please try again.");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
-  useEffect(() => { fetchTopics() }, [fetchTopics])
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/trending");
+        if (!res.ok) throw new Error("Failed to load");
+        const data = await res.json();
+        if (active) setTopics(data.topics);
+      } catch {
+        if (active) setError("Couldn't load trending topics. Please try again.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleRefresh = async () => {
-    setRefreshing(true)
-    setError("")
+    setRefreshing(true);
+    setError("");
     try {
-      const res = await fetch("/api/trending/refresh", { method: "POST" })
-      if (!res.ok) throw new Error("Refresh failed")
-      await fetchTopics()
+      const res = await fetch("/api/trending/refresh", { method: "POST" });
+      if (!res.ok) throw new Error("Refresh failed");
+      await fetchTopics();
     } catch {
-      setError("Refresh failed. Try again.")
+      setError("Refresh failed. Please try again.");
     } finally {
-      setRefreshing(false)
+      setRefreshing(false);
     }
-  }
+  };
 
   const handleTreat = async (topicId: string) => {
-    setTreating(topicId)
-    setError("")
+    setTreating(topicId);
+    setError("");
     try {
       const res = await fetch("/api/trending/treat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topicId }),
-      })
-      if (!res.ok) throw new Error("Treat failed")
-      router.push("/dashboard")
+      });
+      if (!res.ok) throw new Error("Treat failed");
+      router.push("/dashboard");
     } catch {
-      setError("Could not convert to lesson. Try again.")
+      setError("Couldn't convert this to a lesson. Please try again.");
     } finally {
-      setTreating(null)
+      setTreating(null);
     }
-  }
-
-  const difficultyColor = (d: string | null) => {
-    switch (d) {
-      case "beginner": return "text-emerald-400 bg-emerald-400/10"
-      case "intermediate": return "text-amber-400 bg-amber-400/10"
-      case "advanced": return "text-rose-400 bg-rose-400/10"
-      default: return "text-neutral-400 bg-neutral-400/10"
-    }
-  }
+  };
 
   const tags = (raw: string | null) => {
-    if (!raw) return []
-    try { return JSON.parse(raw) as string[] } catch { return [] }
-  }
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw) as string[];
+    } catch {
+      return [];
+    }
+  };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#2563EB] animate-spin" />
-      </div>
-    )
-  }
+  const refreshAction = (
+    <button
+      onClick={handleRefresh}
+      disabled={refreshing}
+      className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line-strong)] bg-[var(--color-surface-2)] px-3.5 py-2 text-sm font-medium text-[var(--color-ink-soft)] transition-colors hover:border-[var(--color-signal)] hover:text-[var(--color-ink)] disabled:opacity-50"
+    >
+      <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} />
+      {refreshing ? "Refreshing" : "Refresh"}
+    </button>
+  );
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
-      <div className="max-w-5xl mx-auto px-4 py-12">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-10">
-          <div>
-            <h1 className="text-3xl font-bold text-[#FAFAFA] flex items-center gap-3">
-              <Zap className="w-7 h-7 text-[#2563EB]" />
-              Trending in Tech
-            </h1>
-            <p className="text-[#A3A3A3] mt-1 text-sm">
-              Curated from Stack Overflow, Medium, Reddit, and more
-            </p>
-          </div>
-          <button
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-sm text-[#D4D4D4] hover:bg-white/10 hover:text-[#FAFAFA] transition-all disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </button>
+    <AppShell title="Trending" action={refreshAction}>
+      <PageContainer>
+        <div className="mb-8">
+          <h1 className="flex items-center gap-2.5 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
+            <Zap className="h-6 w-6 text-[var(--color-signal)]" strokeWidth={1.75} />
+            Trending in tech
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-ink-mut)]">
+            Distilled from Stack Overflow, Hacker News, Reddit and Dev.to — then turned into something teachable.
+          </p>
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/20 text-sm text-[#FCA5A5] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+          <div className="mb-6 flex items-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--color-bad)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-bad)_10%,transparent)] p-4 text-sm text-[var(--color-bad)]">
+            <AlertCircle className="h-4 w-4 shrink-0" />
             {error}
           </div>
         )}
 
-        {topics.length === 0 ? (
-          <div className="text-center py-24">
-            <div className="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-4">
-              <Sparkles className="w-7 h-7 text-[#525252]" />
-            </div>
-            <p className="text-[#A3A3A3] text-lg">No trending topics yet</p>
-            <p className="text-[#525252] text-sm mt-1">Click Refresh to fetch the latest from across the web</p>
+        {loading ? (
+          <div className="grid gap-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-32 w-full rounded-[var(--radius-xl)]" />
+            ))}
           </div>
+        ) : topics.length === 0 ? (
+          <EmptyState
+            icon={Sparkles}
+            title="No topics yet"
+            description="Pull the latest from across the web and we'll summarize each one into a teachable concept."
+            action={refreshAction}
+          />
         ) : (
           <div className="grid gap-4">
             {topics.map((topic) => {
-              const meta = sourceMeta[topic.source] || sourceMeta.stackoverflow
-              const Icon = meta.icon
+              const meta = sourceMeta[topic.source] || sourceMeta.stackoverflow;
+              const Icon = meta.icon;
               return (
                 <div
                   key={topic.id}
-                  className="group rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-all p-5"
+                  className="group rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-5 transition-colors hover:border-[var(--color-line-strong)]"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                      {/* Source badge */}
-                      <div className="flex items-center gap-2 mb-2">
-                        <div
-                          className="w-6 h-6 rounded-lg flex items-center justify-center"
-                          style={{ backgroundColor: `${meta.color}20` }}
+                      <div className="mb-2 flex items-center gap-2">
+                        <span
+                          className="flex h-6 w-6 items-center justify-center rounded-lg"
+                          style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 16%, transparent)` }}
                         >
-                          <Icon className="w-3.5 h-3.5" style={{ color: meta.color }} />
-                        </div>
-                        <span className="text-xs font-medium text-[#737373]">{meta.label}</span>
+                          <Icon className="h-3.5 w-3.5" style={{ color: meta.color }} />
+                        </span>
+                        <span className="text-xs font-medium text-[var(--color-ink-mut)]">{meta.label}</span>
                         {topic.sourceScore != null && topic.sourceScore > 0 && (
-                          <span className="text-xs text-[#525252]">· {topic.sourceScore} pts</span>
+                          <span className="tnum text-xs text-[var(--color-ink-faint)]">
+                            · {topic.sourceScore} pts
+                          </span>
                         )}
                       </div>
 
-                      {/* Title */}
                       <a
                         href={topic.sourceUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[#FAFAFA] font-semibold text-base leading-snug hover:text-[#2563EB] transition-colors"
+                        className="text-base font-semibold leading-snug text-[var(--color-ink)] transition-colors hover:text-[var(--color-signal)]"
                       >
                         {topic.sourceTitle}
-                        <ExternalLink className="w-3 h-3 inline ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <ExternalLink className="ml-1.5 inline h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
                       </a>
 
-                      {/* Summary */}
                       {topic.processed && topic.aiSummary && (
-                        <p className="text-[#A3A3A3] text-sm mt-2 line-clamp-2">{topic.aiSummary}</p>
+                        <p className="mt-2 line-clamp-2 text-sm text-[var(--color-ink-mut)]">
+                          {topic.aiSummary}
+                        </p>
                       )}
 
-                      {/* Tags + Difficulty + Treat */}
-                      <div className="flex items-center gap-2 mt-3 flex-wrap">
-                        {topic.aiDifficulty && (
-                          <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md ${difficultyColor(topic.aiDifficulty)}`}>
-                            {topic.aiDifficulty}
-                          </span>
-                        )}
-                        {tags(topic.aiTags).slice(0, 3).map((tag) => (
-                          <span key={tag} className="text-[10px] font-medium text-[#525252] bg-white/5 px-2 py-0.5 rounded-md">
-                            #{tag}
-                          </span>
-                        ))}
-                        <span className="text-[10px] text-[#525252]">
-                          {new Date(topic.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {topic.aiDifficulty && <DifficultyTag level={topic.aiDifficulty} />}
+                        {tags(topic.aiTags)
+                          .slice(0, 3)
+                          .map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-md bg-[var(--color-surface-2)] px-2 py-0.5 font-mono text-[11px] text-[var(--color-ink-mut)]"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                        <span className="tnum text-[11px] text-[var(--color-ink-faint)]">
+                          {new Date(topic.createdAt).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
                         </span>
                       </div>
                     </div>
 
-                    {/* Treat button */}
                     {topic.processed && (
                       <button
                         onClick={() => handleTreat(topic.id)}
                         disabled={treating === topic.id}
-                        className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-all disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-signal)] px-3.5 py-2 text-xs font-semibold text-[var(--color-signal-ink)] transition-transform hover:-translate-y-0.5 disabled:opacity-50"
                       >
                         {treating === topic.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
-                          <Zap className="w-3.5 h-3.5" />
+                          <Zap className="h-3.5 w-3.5" strokeWidth={2} />
                         )}
-                        {treating === topic.id ? "Treating..." : "Treat"}
+                        {treating === topic.id ? "Building" : "Make lesson"}
                       </button>
                     )}
                   </div>
                 </div>
-              )
+              );
             })}
           </div>
         )}
-      </div>
-    </div>
-  )
+      </PageContainer>
+    </AppShell>
+  );
 }

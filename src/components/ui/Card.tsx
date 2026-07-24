@@ -11,10 +11,11 @@ interface CardProps {
 }
 
 const cardVariants = {
-  default: "bg-white",
-  glass: "bg-white/70 backdrop-blur-xl border border-white/20",
-  bordered: "bg-white border border-[#E8EAF0]",
-  elevated: "bg-white shadow-lg shadow-black/5",
+  default: "bg-[var(--color-surface)] border border-[var(--color-line)]",
+  glass: "glass",
+  bordered: "bg-transparent border border-[var(--color-line)]",
+  elevated:
+    "bg-[var(--color-surface)] border border-[var(--color-line)] shadow-[var(--shadow-lift)]",
 };
 
 export function Card({
@@ -26,12 +27,12 @@ export function Card({
   return (
     <motion.div
       className={cn(
-        "rounded-2xl p-6 transition-all duration-300",
+        "rounded-[var(--radius-xl)] p-6 transition-colors duration-300",
         cardVariants[variant],
-        hover && "cursor-pointer hover:shadow-xl hover:shadow-purple-500/5 hover:-translate-y-0.5",
+        hover && "cursor-pointer hover:border-[var(--color-line-strong)]",
         className
       )}
-      whileHover={hover ? { y: -4, transition: { type: "spring", stiffness: 300 } } : undefined}
+      whileHover={hover ? { y: -4, transition: { type: "spring", stiffness: 300, damping: 24 } } : undefined}
     >
       {children}
     </motion.div>

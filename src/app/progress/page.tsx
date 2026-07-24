@@ -1,19 +1,16 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import Link from "next/link";
+import { motion } from "framer-motion";
 import { subDays, eachDayOfInterval } from "date-fns";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { Calendar } from "@/components/ui/Calendar";
+import { AppShell } from "@/components/ui/AppShell";
+import { PageContainer, StatTile, Skeleton } from "@/components/ui/primitives";
+import { pathHex, rankFromXP } from "@/lib/theme";
 import {
-  LayoutDashboard,
   BookOpen,
-  TrendingUp,
-  Share2,
-  Settings,
-  GraduationCap,
   Flame,
   Zap,
   Trophy,
@@ -22,19 +19,17 @@ import {
   Gem,
   Crown,
   Shield,
-  Loader2,
 } from "lucide-react";
 
-const navItems = [
-  { label: "Dashboard",  icon: LayoutDashboard, href: "/dashboard",  active: false },
-  { label: "Today's Lesson", icon: BookOpen, href: "/lesson", active: false },
-  { label: "Progress",   icon: TrendingUp, href: "/progress",  active: true },
-  { label: "Knowledge Graph", icon: Share2, href: "/knowledge-graph", active: false },
-  { label: "Settings",   icon: Settings, href: "/settings",  active: false },
-];
-
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Star, Flame, Brain, BookOpen, Zap, Gem, Crown, Shield,
+  Star,
+  Flame,
+  Brain,
+  BookOpen,
+  Zap,
+  Gem,
+  Crown,
+  Shield,
 };
 
 interface ProgressData {
@@ -65,13 +60,15 @@ const containerVariants = {
 } as const;
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 80, damping: 15 } },
+  hidden: { opacity: 0, y: 18 },
+  visible: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 90, damping: 17 } },
 };
 
+const TABS = ["overview", "achievements", "history"] as const;
+type Tab = (typeof TABS)[number];
+
 export default function ProgressPage() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState<"overview" | "achievements" | "history">("overview");
+  const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [data, setData] = useState<ProgressData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -98,134 +95,44 @@ export default function ProgressPage() {
   const totalXP = data?.totalXP ?? 0;
   const nextLevelXP = 4000;
   const lessonsCompleted = data?.lessonsCompleted ?? 0;
-  const rank = totalXP >= 5000 ? "Expert" : totalXP >= 2000 ? "Apprentice" : totalXP >= 500 ? "Learner" : "Beginner";
+  const rank = rankFromXP(totalXP);
+  const remainingXP = Math.max(nextLevelXP - totalXP, 0);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
-      </div>
-    );
-  }
+  const tabSwitcher = (
+    <div className="flex items-center gap-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] p-1">
+      {TABS.map((tab) => (
+        <button
+          key={tab}
+          onClick={() => setActiveTab(tab)}
+          className={`relative rounded-lg px-3.5 py-1.5 text-sm font-medium capitalize transition-colors ${
+            activeTab === tab
+              ? "text-[var(--color-signal-ink)]"
+              : "text-[var(--color-ink-mut)] hover:text-[var(--color-ink)]"
+          }`}
+        >
+          {activeTab === tab && (
+            <motion.span
+              layoutId="progress-tab"
+              className="absolute inset-0 rounded-lg bg-[var(--color-signal)]"
+              transition={{ type: "spring", stiffness: 380, damping: 30 }}
+            />
+          )}
+          <span className="relative z-10">{tab}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-[#08090e] flex">
-      <motion.aside
-        className="hidden md:flex flex-col bg-[#0f1117]/80 backdrop-blur-sm border-r border-[#1e2030]"
-        animate={{ width: sidebarOpen ? 240 : 72 }}
-        transition={{ type: "spring", stiffness: 200, damping: 25 }}
-      >
-        <div className="flex items-center justify-between p-4 h-16 border-b border-[#1e2030]">
-          <Link href="/" className="flex items-center gap-2 overflow-hidden">
-            <div className="w-8 h-8 min-w-[32px] rounded-lg bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center shadow-lg shadow-indigo-500/20">
-              <GraduationCap className="w-4 h-4 text-white" />
-            </div>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.span
-                  className="text-lg font-bold text-[#f1f5f9] whitespace-nowrap"
-                  initial={{ opacity: 0, width: 0 }}
-                  animate={{ opacity: 1, width: "auto" }}
-                  exit={{ opacity: 0, width: 0 }}
-                >
-                  Dev<span className="text-[#6366F1]">Daily</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </Link>
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg hover:bg-[#1e2030] text-[#64748b] transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-            </svg>
-          </button>
-        </div>
-        <nav className="flex-1 p-3 space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                item.active
-                  ? "bg-gradient-to-r from-[#6366F1]/20 to-transparent text-[#818cf8] border border-[#6366F1]/20"
-                  : "text-[#64748b] hover:text-[#e2e8f0] hover:bg-[#1e2030]/50"
-              }`}
-            >
-              <item.icon className={`w-4 h-4 ${item.active ? "text-[#818cf8]" : "text-[#475569]"}`} />
-              <AnimatePresence>
-                {sidebarOpen && (
-                  <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    {item.label}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </Link>
-          ))}
-        </nav>
-        <div className="p-3 border-t border-[#1e2030]">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366F1] to-[#4f46e5] flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-indigo-500/20">
-              U
-            </div>
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="overflow-hidden">
-                  <div className="text-sm font-medium text-[#e2e8f0]">Learner</div>
-                  <div className="text-xs text-[#64748b]">{rank} Rank</div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+    <AppShell title="Progress" streak={streakDays} xp={totalXP} action={tabSwitcher}>
+      <PageContainer>
+        {loading ? (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-28 rounded-[var(--radius-xl)]" />
+            ))}
           </div>
-        </div>
-      </motion.aside>
-
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-[#0f1117]/90 backdrop-blur-md border-b border-[#1e2030] z-40 px-4 h-14 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <GraduationCap className="w-3.5 h-3.5 text-white" />
-          </div>
-          <span className="text-base font-bold text-[#f1f5f9]">Dev<span className="text-[#6366F1]">Daily</span></span>
-        </Link>
-        <button
-          onClick={() => setActiveTab("overview")}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#6366F1]/10 text-[#818cf8] text-xs font-semibold border border-[#6366F1]/20"
-        >
-          <AnimatedCounter to={totalXP} /> XP
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-auto pt-14 md:pt-0">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 sm:py-10">
-          <motion.div
-            className="hidden md:flex items-center justify-between mb-8"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-[#f1f5f9] tracking-tight">Progress</h1>
-              <p className="text-[#64748b] text-sm mt-1">
-                Track your learning journey, achievements, and XP growth.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 bg-[#11131a] p-1 rounded-xl border border-[#1e2030]">
-              {(["overview", "achievements", "history"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                    activeTab === tab
-                      ? "bg-[#6366F1] text-white shadow-lg shadow-indigo-500/30"
-                      : "text-[#64748b] hover:text-[#e2e8f0]"
-                  }`}
-                >
-                  {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                </button>
-              ))}
-            </div>
-          </motion.div>
-
+        ) : (
           <motion.div
             className="space-y-6"
             variants={containerVariants}
@@ -235,107 +142,115 @@ export default function ProgressPage() {
           >
             {activeTab === "overview" && (
               <>
-                <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {[
-                    { label: "Total XP",      value: totalXP,        icon: Zap,    color: "#6366F1" },
-                    { label: "Day Streak",    value: streakDays,     icon: Flame,  color: "#f59e0b" },
-                    { label: "Lessons Done",  value: lessonsCompleted, icon: BookOpen, color: "#22c55e" },
-                    { label: "Current Rank",  value: rank,           icon: Trophy, color: "#06b6d4" },
-                  ].map((stat) => (
-                    <div key={stat.label} className="bg-[#11131a] rounded-2xl p-5 border border-[#1e2030] hover:border-[#6366F1]/30 transition-all duration-300">
-                      <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center text-base mb-3 bg-gradient-to-br shadow-lg"
-                        style={{
-                          background: `linear-gradient(135deg, ${stat.color}, ${stat.color}dd)`,
-                          boxShadow: `0 4px 12px ${stat.color}33`,
-                        }}
-                      >
-                        <stat.icon className="w-4 h-4 text-white" />
-                      </div>
-                      <div className="text-2xl font-bold text-[#f1f5f9]">
-                        {typeof stat.value === "number" ? (
-                          <AnimatedCounter to={stat.value} />
-                        ) : (
-                          stat.value
-                        )}
-                      </div>
-                      <div className="text-xs text-[#64748b] mt-0.5 font-medium">{stat.label}</div>
-                    </div>
-                  ))}
+                <motion.div variants={itemVariants} className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <StatTile label="Total XP" icon={Zap} value={<AnimatedCounter to={totalXP} />} accent="var(--color-path-frontend)" />
+                  <StatTile label="Day streak" icon={Flame} value={<AnimatedCounter to={streakDays} />} hint={`longest ${data?.longestStreak ?? 0}`} accent="var(--color-signal)" />
+                  <StatTile label="Lessons" icon={BookOpen} value={<AnimatedCounter to={lessonsCompleted} />} accent="var(--color-path-backend)" />
+                  <StatTile label="Rank" icon={Trophy} value={<span className="text-2xl">{rank}</span>} accent="var(--color-path-system)" />
                 </motion.div>
 
-                <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-lg font-bold text-[#f1f5f9] tracking-tight">Level Progress</h3>
-                    <span className="text-xs text-[#64748b] bg-[#161a25] px-3 py-1 rounded-full border border-[#1e2030]">
+                <motion.div
+                  variants={itemVariants}
+                  className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8"
+                >
+                  <div className="mb-4 flex items-center justify-between">
+                    <h3 className="font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                      Rank progress
+                    </h3>
+                    <span className="rounded-full border border-[var(--color-line)] bg-[var(--color-surface-2)] px-3 py-1 text-xs text-[var(--color-ink-soft)]">
                       {rank}
                     </span>
                   </div>
-                  <ProgressBar value={totalXP} max={nextLevelXP} showLabel label={`${totalXP.toLocaleString()} / ${nextLevelXP.toLocaleString()} XP`} className="mb-2" />
-                  <p className="text-xs text-[#64748b] mt-3">
-                    {nextLevelXP - totalXP} XP until next rank &mdash; <span className="text-[#818cf8]">Journeyman</span>
+                  <ProgressBar
+                    value={totalXP}
+                    max={nextLevelXP}
+                    showLabel
+                    variant="gradient"
+                    label={`${totalXP.toLocaleString()} / ${nextLevelXP.toLocaleString()} XP`}
+                  />
+                  <p className="tnum mt-3 text-xs text-[var(--color-ink-mut)]">
+                    {remainingXP.toLocaleString()} XP until the next rank.
                   </p>
                 </motion.div>
 
-                <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]">
-                  <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">This Week</h3>
-                  <div className="flex items-end justify-between gap-3 h-40">
+                <motion.div
+                  variants={itemVariants}
+                  className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8"
+                >
+                  <h3 className="mb-6 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                    This week
+                  </h3>
+                  <div className="flex h-40 items-end justify-between gap-3">
                     {(data?.weeklyXP ?? []).length > 0 ? (
-                      (data!.weeklyXP).map((day) => {
+                      data!.weeklyXP.map((day) => {
                         const maxXP = Math.max(...data!.weeklyXP.map((d) => d.xp), 1);
                         const heightPct = (day.xp / maxXP) * 100;
                         return (
-                          <div key={day.day} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                            <span className="text-xs text-[#64748b] font-medium">{day.xp}</span>
+                          <div key={day.day} className="flex h-full flex-1 flex-col items-center justify-end gap-2">
+                            <span className="tnum text-xs text-[var(--color-ink-mut)]">{day.xp}</span>
                             <motion.div
-                              className={`w-full rounded-lg transition-colors ${
-                                day.active
-                                  ? "bg-gradient-to-t from-[#6366F1] to-[#818cf8] shadow-lg shadow-indigo-500/30"
-                                  : "bg-[#1e2030]"
+                              className={`w-full rounded-lg ${
+                                day.active ? "bg-[var(--color-signal)]" : "bg-[var(--color-surface-3)]"
                               }`}
                               initial={{ height: 0 }}
                               animate={{ height: `${heightPct}%` }}
-                              transition={{ duration: 0.6, ease: "easeOut", delay: 0.2 }}
+                              transition={{ duration: 0.6, ease: "easeOut", delay: 0.15 }}
                             />
-                            <span className={`text-xs font-medium ${day.active ? "text-[#818cf8]" : "text-[#475569]"}`}>
+                            <span
+                              className={`text-xs font-medium ${
+                                day.active ? "text-[var(--color-signal-hi)]" : "text-[var(--color-ink-faint)]"
+                              }`}
+                            >
                               {day.day}
                             </span>
                           </div>
                         );
                       })
                     ) : (
-                      <div className="w-full text-center text-sm text-[#64748b]">No XP earned this week yet.</div>
+                      <div className="w-full text-center text-sm text-[var(--color-ink-mut)]">
+                        No XP earned this week yet.
+                      </div>
                     )}
                   </div>
                 </motion.div>
 
-                <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]">
-                  <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">Learning Paths</h3>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                <motion.div
+                  variants={itemVariants}
+                  className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8"
+                >
+                  <h3 className="mb-6 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                    Learning paths
+                  </h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
                     {(data?.paths ?? []).length > 0 ? (
-                      data!.paths.map((path) => (
-                        <div key={path.name} className="bg-[#161a25] rounded-xl p-5 border border-[#1e2030] hover:border-[#6366F1]/20 transition-all">
-                          <div className="flex items-center gap-3 mb-4">
-                            <div
-                              className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold shadow-lg"
-                              style={{
-                                background: `linear-gradient(135deg, ${path.color}, ${path.color}dd)`,
-                                boxShadow: `0 4px 12px ${path.color}33`,
-                              }}
-                            >
-                              {path.name[0]}
+                      data!.paths.map((path) => {
+                        const c = pathHex(path.name);
+                        return (
+                          <div
+                            key={path.name}
+                            className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] p-5"
+                          >
+                            <div className="mb-4 flex items-center gap-3">
+                              <span
+                                className="flex h-10 w-10 items-center justify-center rounded-xl font-mono text-sm font-bold"
+                                style={{ background: `color-mix(in oklab, ${c} 18%, transparent)`, color: c }}
+                              >
+                                {path.name[0]}
+                              </span>
+                              <div>
+                                <div className="text-sm font-medium text-[var(--color-ink)]">{path.name}</div>
+                                <div className="tnum text-xs text-[var(--color-ink-mut)]">
+                                  {path.completed}/{path.total} concepts
+                                </div>
+                              </div>
                             </div>
-                            <div>
-                              <div className="text-sm font-semibold text-[#e2e8f0]">{path.name}</div>
-                              <div className="text-xs text-[#64748b]">{path.completed}/{path.total} concepts</div>
-                            </div>
+                            <ProgressBar value={path.completed} max={path.total} />
                           </div>
-                          <ProgressBar value={path.completed} max={path.total} />
-                        </div>
-                      ))
+                        );
+                      })
                     ) : (
-                      <div className="col-span-2 text-sm text-[#64748b] text-center py-8">
-                        No learning paths found. Enroll in one from Settings.
+                      <div className="col-span-2 py-8 text-center text-sm text-[var(--color-ink-mut)]">
+                        No learning paths yet. Enroll in one from Settings.
                       </div>
                     )}
                   </div>
@@ -344,89 +259,108 @@ export default function ProgressPage() {
             )}
 
             {activeTab === "achievements" && (
-              <>
-                <motion.div variants={itemVariants} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {(data?.achievements ?? []).map((a) => {
-                    const Icon = iconMap[a.icon] || Star;
-                    return (
-                      <div
-                        key={a.id}
-                        className={`bg-[#11131a] rounded-2xl p-5 border transition-all duration-300 ${
+              <motion.div variants={itemVariants} className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {(data?.achievements ?? []).map((a) => {
+                  const Icon = iconMap[a.icon] || Star;
+                  return (
+                    <div
+                      key={a.id}
+                      className={`rounded-[var(--radius-xl)] border p-5 transition-colors ${
+                        a.unlocked
+                          ? "border-[color-mix(in_oklab,var(--color-signal)_28%,transparent)] bg-[var(--color-surface)]"
+                          : "border-[var(--color-line)] bg-[var(--color-surface)] opacity-55 hover:opacity-80"
+                      }`}
+                    >
+                      <span
+                        className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl ${
                           a.unlocked
-                            ? "border-[#6366F1]/30 hover:border-[#6366F1]/60"
-                            : "border-[#1e2030] opacity-50 hover:opacity-70"
+                            ? "bg-[var(--color-signal)] text-[var(--color-signal-ink)]"
+                            : "bg-[var(--color-surface-3)] text-[var(--color-ink-faint)]"
                         }`}
                       >
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center mb-3 ${a.unlocked ? "bg-gradient-to-br from-[#6366F1] to-[#818cf8] shadow-lg shadow-indigo-500/20" : "bg-[#1e2030]"}`}>
-                          <Icon className={`w-4 h-4 ${a.unlocked ? "text-white" : "text-[#475569]"}`} />
-                        </div>
-                        <div className="text-sm font-semibold text-[#e2e8f0] mb-1">{a.name}</div>
-                        <div className="text-xs text-[#64748b] mb-3">{a.desc}</div>
-                        {a.unlocked ? (
-                          <span className="text-xs font-medium text-[#22c55e] bg-[#22c55e]/10 px-2 py-0.5 rounded-full">
-                            {a.date}
-                          </span>
-                        ) : a.progress ? (
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs text-[#475569]">{a.progress}</span>
-                            <div className="flex-1 h-1 bg-[#1e2030] rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-[#475569] rounded-full"
-                                style={{
-                                  width: (() => {
-                                    const [num, den] = a.progress!.split("/");
-                                    return `${(parseInt(num) / parseInt(den)) * 100}%`;
-                                  })(),
-                                }}
-                              />
-                            </div>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div className="text-sm font-medium text-[var(--color-ink)]">{a.name}</div>
+                      <div className="mt-1 text-xs text-[var(--color-ink-mut)]">{a.desc}</div>
+                      {a.unlocked ? (
+                        <span className="mt-3 inline-block rounded-full bg-[color-mix(in_oklab,var(--color-signal)_12%,transparent)] px-2 py-0.5 text-xs font-medium text-[var(--color-signal-hi)]">
+                          {a.date}
+                        </span>
+                      ) : a.progress ? (
+                        <div className="mt-3 flex items-center gap-2">
+                          <span className="tnum text-xs text-[var(--color-ink-faint)]">{a.progress}</span>
+                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--color-surface-3)]">
+                            <div
+                              className="h-full rounded-full bg-[var(--color-ink-faint)]"
+                              style={{
+                                width: (() => {
+                                  const [num, den] = a.progress!.split("/");
+                                  return `${(parseInt(num) / parseInt(den)) * 100}%`;
+                                })(),
+                              }}
+                            />
                           </div>
-                        ) : (
-                          <span className="text-xs text-[#475569]">Locked</span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </motion.div>
-              </>
+                        </div>
+                      ) : (
+                        <span className="mt-3 inline-block text-xs text-[var(--color-ink-faint)]">Locked</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </motion.div>
             )}
 
             {activeTab === "history" && (
               <>
-                <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]">
-                  <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">Recent XP Activity</h3>
-                  <div className="space-y-0 divide-y divide-[#1e2030]">
+                <motion.div
+                  variants={itemVariants}
+                  className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8"
+                >
+                  <h3 className="mb-5 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                    Recent XP activity
+                  </h3>
+                  <div className="divide-y divide-[var(--color-line)]">
                     {(data?.recentActivity ?? []).length > 0 ? (
                       data!.recentActivity.map((entry, i) => (
-                        <div key={i} className="flex items-center justify-between py-4 first:pt-0 last:pb-0 group">
+                        <div key={i} className="flex items-center justify-between py-4 first:pt-0 last:pb-0">
                           <div>
-                            <div className="text-sm text-[#e2e8f0]">{entry.action}</div>
-                            <div className="text-xs text-[#475569] mt-0.5">{entry.time}</div>
+                            <div className="text-sm text-[var(--color-ink-soft)]">{entry.action}</div>
+                            <div className="mt-0.5 text-xs text-[var(--color-ink-faint)]">{entry.time}</div>
                           </div>
-                          <span className="text-xs font-semibold text-[#22c55e] bg-[#22c55e]/10 px-2.5 py-1 rounded-full">
+                          <span className="tnum rounded-md border border-[color-mix(in_oklab,var(--color-signal)_28%,transparent)] bg-[color-mix(in_oklab,var(--color-signal)_12%,transparent)] px-2.5 py-1 text-xs font-semibold text-[var(--color-signal-hi)]">
                             +{entry.xp} XP
                           </span>
                         </div>
                       ))
                     ) : (
-                      <div className="py-8 text-sm text-[#64748b] text-center">No recent activity. Start learning!</div>
+                      <div className="py-8 text-center text-sm text-[var(--color-ink-mut)]">
+                        No activity yet. Finish a concept to start the streak.
+                      </div>
                     )}
                   </div>
                 </motion.div>
 
-                <motion.div variants={itemVariants} className="bg-[#11131a] rounded-2xl p-6 sm:p-8 border border-[#1e2030]">
-                  <h3 className="text-lg font-bold text-[#f1f5f9] mb-6 tracking-tight">Streak Calendar</h3>
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="flex items-center gap-2">
-                      <Flame className="w-7 h-7 text-[#f59e0b]" />
+                <motion.div
+                  variants={itemVariants}
+                  className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-6 sm:p-8"
+                >
+                  <h3 className="mb-6 font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                    Streak calendar
+                  </h3>
+                  <div className="mb-6 flex items-center gap-4">
+                    <div className="flex items-center gap-2.5">
+                      <Flame className="h-7 w-7 text-[var(--color-signal)]" strokeWidth={1.75} />
                       <div>
-                        <div className="text-2xl font-bold text-[#f1f5f9]">{streakDays}</div>
-                        <div className="text-xs text-[#64748b]">day streak</div>
+                        <div className="tnum font-display text-2xl font-semibold text-[var(--color-ink)]">
+                          {streakDays}
+                        </div>
+                        <div className="text-xs text-[var(--color-ink-mut)]">day streak</div>
                       </div>
                     </div>
-                    <div className="h-12 w-px bg-[#1e2030]" />
-                    <div className="text-xs text-[#64748b] leading-relaxed">
-                      Best streak: {data?.longestStreak ?? 0} days<br />
+                    <div className="h-12 w-px bg-[var(--color-line)]" />
+                    <div className="tnum text-xs leading-relaxed text-[var(--color-ink-mut)]">
+                      Best streak: {data?.longestStreak ?? 0} days
+                      <br />
                       Total active days: {data?.streakDates?.length ?? 0}
                     </div>
                   </div>
@@ -435,8 +369,8 @@ export default function ProgressPage() {
               </>
             )}
           </motion.div>
-        </div>
-      </div>
-    </div>
+        )}
+      </PageContainer>
+    </AppShell>
   );
 }

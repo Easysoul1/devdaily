@@ -15,18 +15,19 @@ interface ButtonProps {
 
 const variants = {
   primary:
-    "bg-[#171717] text-white hover:bg-[#333333] shadow-sm",
+    "bg-[var(--color-signal)] text-[var(--color-signal-ink)] hover:bg-[var(--color-signal-hi)] shadow-[var(--shadow-signal)] font-semibold",
   secondary:
-    "bg-white text-[#171717] border border-[#E5E5E5] hover:border-[#171717]/30 hover:bg-[#F5F5F7] shadow-sm",
+    "bg-[var(--color-surface-2)] text-[var(--color-ink)] border border-[var(--color-line)] hover:border-[var(--color-line-strong)] hover:bg-[var(--color-surface-3)]",
   outline:
-    "border-2 border-[#171717] text-[#171717] hover:bg-[#171717] hover:text-white",
-  ghost: "text-[#737373] hover:text-[#171717] hover:bg-[#F5F5F7]",
+    "border border-[var(--color-line-strong)] text-[var(--color-ink)] hover:border-[var(--color-signal)] hover:text-[var(--color-signal-hi)]",
+  ghost:
+    "text-[var(--color-ink-soft)] hover:text-[var(--color-ink)] hover:bg-[var(--color-surface-2)]",
 };
 
 const sizes = {
-  sm: "px-4 py-2 text-sm",
-  md: "px-6 py-3 text-base",
-  lg: "px-8 py-4 text-lg",
+  sm: "px-4 py-2 text-sm rounded-lg",
+  md: "px-5 py-2.5 text-[0.95rem] rounded-xl",
+  lg: "px-7 py-3.5 text-base rounded-xl",
 };
 
 export function Button({
@@ -38,18 +39,17 @@ export function Button({
   onClick,
   type = "button",
 }: ButtonProps) {
-  const classes = cn(
-    "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 cursor-pointer",
-    variants[variant],
-    sizes[size],
-    className
-  );
-
   return (
     <motion.button
-      className={classes}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.97 }}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 font-medium transition-colors duration-200 cursor-pointer select-none disabled:opacity-45 disabled:cursor-not-allowed",
+        variants[variant],
+        sizes[size],
+        className
+      )}
+      whileHover={disabled ? undefined : { y: -1 }}
+      whileTap={disabled ? undefined : { scale: 0.975 }}
+      transition={{ type: "spring", stiffness: 400, damping: 22 }}
       disabled={disabled}
       onClick={onClick}
       type={type}

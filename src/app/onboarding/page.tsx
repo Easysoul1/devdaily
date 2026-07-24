@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2 } from "lucide-react";
+import { Loader2, Check, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
+import { LogoMark } from "@/components/ui/Logo";
 import { learningPaths } from "@/lib/utils";
 
 type Step = "welcome" | "path" | "goals" | "account" | "confirm";
@@ -26,25 +27,16 @@ const experienceLevels = [
 ];
 
 const goals = [
-  { value: "job-prep", label: "Job Preparation", desc: "Ace technical interviews and land a role" },
-  { value: "skill-building", label: "Skill Building", desc: "Become a stronger engineer steadily" },
-  { value: "interview-prep", label: "Interview Practice", desc: "Focus on system design and algorithms" },
+  { value: "job-prep", label: "Job preparation", desc: "Ace technical interviews and land a role" },
+  { value: "skill-building", label: "Skill building", desc: "Become a stronger engineer steadily" },
+  { value: "interview-prep", label: "Interview practice", desc: "Focus on system design and algorithms" },
   { value: "curiosity", label: "Curiosity", desc: "Explore and learn what interests me" },
 ];
 
 const slideVariants = {
-  enter: (direction: number) => ({
-    x: direction > 0 ? 300 : -300,
-    opacity: 0,
-  }),
-  center: {
-    x: 0,
-    opacity: 1,
-  },
-  exit: (direction: number) => ({
-    x: direction < 0 ? 300 : -300,
-    opacity: 0,
-  }),
+  enter: (direction: number) => ({ x: direction > 0 ? 300 : -300, opacity: 0 }),
+  center: { x: 0, opacity: 1 },
+  exit: (direction: number) => ({ x: direction < 0 ? 300 : -300, opacity: 0 }),
 };
 
 export default function OnboardingPage() {
@@ -130,38 +122,49 @@ export default function OnboardingPage() {
     }
   };
 
+  const optionCard = (active: boolean) =>
+    `w-full rounded-xl border p-5 text-left transition-colors ${
+      active
+        ? "border-[var(--color-signal)] bg-[color-mix(in_oklab,var(--color-signal)_10%,transparent)]"
+        : "border-[var(--color-line)] hover:border-[var(--color-line-strong)]"
+    }`;
+
+  const fieldClass =
+    "w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] px-4 py-3 text-sm text-[var(--color-ink)] placeholder-[var(--color-ink-faint)] transition-colors focus:border-[var(--color-signal)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_oklab,var(--color-signal)_35%,transparent)]";
+
   return (
-    <div className="min-h-[100dvh] bg-[#0a0a0a] flex flex-col relative overflow-hidden">
+    <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-[var(--color-base)]">
+      <div className="pointer-events-none fixed left-1/2 top-0 z-0 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/3 rounded-full bg-[color-mix(in_oklab,var(--color-signal)_8%,transparent)] blur-[130px]" />
+      <div className="dotgrid pointer-events-none fixed inset-0 z-0 opacity-50" />
+
       {/* Top bar */}
-      <div className="flex items-center justify-between px-4 sm:px-8 h-16 sm:h-20 bg-[#0a0a0a]/70 backdrop-blur-md border-b border-white/10">
-        <Link href="/" className="flex items-center gap-2 group">
-          <span className="text-lg font-bold text-[#FAFAFA] font-display">
-            Dev<span className="text-[#2563EB]">Daily</span>
+      <header className="relative z-10 flex h-16 items-center justify-between border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-base)_70%,transparent)] px-4 backdrop-blur-md sm:h-20 sm:px-8">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="DevDaily home">
+          <LogoMark className="h-8 w-8" />
+          <span className="font-display text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+            dev<span className="text-[var(--color-signal)]">daily</span>
           </span>
         </Link>
 
-        {/* Progress dots */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={currentStep + 1}>
           {steps.map((step, i) => (
-            <div key={step.id} className="flex items-center gap-2">
-              <div
-                className={`w-2 h-2 rounded-full transition-all duration-500 ${
-                  i === currentStep
-                    ? "bg-[#FAFAFA] w-6"
-                    : i < currentStep
-                    ? "bg-[#FAFAFA]"
-                    : "bg-white/20"
-                }`}
-              />
-            </div>
+            <span
+              key={step.id}
+              className={`h-2 rounded-full transition-all duration-500 ${
+                i === currentStep
+                  ? "w-6 bg-[var(--color-signal)]"
+                  : i < currentStep
+                  ? "w-2 bg-[var(--color-signal-hi)]"
+                  : "w-2 bg-[var(--color-line-strong)]"
+              }`}
+            />
           ))}
         </div>
 
         <div className="w-16" />
-      </div>
+      </header>
 
-      {/* Main content */}
-      <div className="flex-1 flex items-center justify-center py-12 px-4">
+      <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-12">
         <div className="w-full max-w-lg">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
@@ -172,76 +175,58 @@ export default function OnboardingPage() {
               animate="center"
               exit="exit"
               transition={{ type: "spring", stiffness: 200, damping: 25 }}
-              className="bg-white/[0.03] backdrop-blur-xl rounded-2xl p-8 sm:p-10 border border-white/10 shadow-2xl shadow-black/30"
+              className="rounded-[var(--radius-xl)] border border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-surface)_88%,transparent)] p-8 shadow-2xl shadow-black/40 backdrop-blur-xl sm:p-10"
             >
-              {/* Step: Welcome */}
               {currentId === "welcome" && (
                 <div>
-                  <span className="text-xs font-semibold tracking-widest text-[#A3A3A3] uppercase">
-                    Step 1 of 5
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#FAFAFA] mt-3 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-ink-mut)]">Step 1 of 5</span>
+                  <h1 className="mb-2 mt-3 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-3xl">
                     What&apos;s your level?
-                  </h2>
-                  <p className="text-[#A3A3A3] mb-8">
-                    We&apos;ll tailor your daily concepts to match your experience.
-                  </p>
+                  </h1>
+                  <p className="mb-8 text-[var(--color-ink-mut)]">We&apos;ll tailor your daily concepts to match your experience.</p>
                   <div className="space-y-3">
                     {experienceLevels.map((level) => (
                       <motion.button
                         key={level.value}
                         onClick={() => setExperience(level.value)}
-                        className={`w-full text-left p-5 rounded-xl border-2 transition-all ${
-                          experience === level.value
-                    ? "border-[#2563EB] bg-[#2563EB]/10"
-                    : "border-white/10 hover:border-[#2563EB]/30"
-                        }`}
+                        className={optionCard(experience === level.value)}
                         whileHover={{ scale: 1.005 }}
                         whileTap={{ scale: 0.99 }}
                       >
-                        <div className="font-semibold text-[#FAFAFA]">{level.label}</div>
-                        <div className="text-sm text-[#A3A3A3] mt-1">{level.desc}</div>
+                        <div className="font-semibold text-[var(--color-ink)]">{level.label}</div>
+                        <div className="mt-1 text-sm text-[var(--color-ink-mut)]">{level.desc}</div>
                       </motion.button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Step: Path */}
               {currentId === "path" && (
                 <div>
-                  <span className="text-xs font-semibold tracking-widest text-[#A3A3A3] uppercase">
-                    Step 2 of 5
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#FAFAFA] mt-3 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-ink-mut)]">Step 2 of 5</span>
+                  <h1 className="mb-2 mt-3 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-3xl">
                     Choose your path
-                  </h2>
-                  <p className="text-[#A3A3A3] mb-8">
-                    Pick the track that matches your goals. You can always switch later.
-                  </p>
+                  </h1>
+                  <p className="mb-8 text-[var(--color-ink-mut)]">Pick the track that matches your goals. You can switch later.</p>
                   <div className="space-y-3">
                     {learningPaths.map((path) => (
                       <motion.button
                         key={path.id}
                         onClick={() => setSelectedPath(path.id)}
-                        className={`w-full text-left p-5 rounded-xl border-2 transition-all ${
-                          selectedPath === path.id
-                    ? "border-[#2563EB] bg-[#2563EB]/10"
-                    : "border-white/10 hover:border-[#2563EB]/30"
-                        }`}
+                        className={optionCard(selectedPath === path.id)}
                         whileHover={{ scale: 1.005 }}
                         whileTap={{ scale: 0.99 }}
                       >
                         <div className="flex items-center gap-3">
-                          <div
-                            className="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold text-white"
-                            style={{ backgroundColor: path.color }}
+                          <span
+                            className="flex h-9 w-9 items-center justify-center rounded-lg"
+                            style={{ background: `color-mix(in oklab, ${path.color} 16%, transparent)`, color: path.color }}
                           >
-                            {path.icon && <path.icon className="w-4 h-4" />}
-                          </div>
+                            {path.icon && <path.icon className="h-4 w-4" />}
+                          </span>
                           <div>
-                            <div className="font-semibold text-[#FAFAFA]">{path.title}</div>
-                            <div className="text-sm text-[#A3A3A3] mt-0.5">{path.description}</div>
+                            <div className="font-semibold text-[var(--color-ink)]">{path.title}</div>
+                            <div className="mt-0.5 text-sm text-[var(--color-ink-mut)]">{path.description}</div>
                           </div>
                         </div>
                       </motion.button>
@@ -250,84 +235,74 @@ export default function OnboardingPage() {
                 </div>
               )}
 
-              {/* Step: Goals */}
               {currentId === "goals" && (
                 <div>
-                  <span className="text-xs font-semibold tracking-widest text-[#A3A3A3] uppercase">
-                    Step 3 of 5
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#FAFAFA] mt-3 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-ink-mut)]">Step 3 of 5</span>
+                  <h1 className="mb-2 mt-3 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-3xl">
                     What&apos;s your goal?
-                  </h2>
-                  <p className="text-[#A3A3A3] mb-8">
-                    This helps us curate the right concepts for you.
-                  </p>
+                  </h1>
+                  <p className="mb-8 text-[var(--color-ink-mut)]">This helps us curate the right concepts for you.</p>
                   <div className="space-y-3">
                     {goals.map((goal) => (
                       <motion.button
                         key={goal.value}
                         onClick={() => setSelectedGoal(goal.value)}
-                        className={`w-full text-left p-5 rounded-xl border-2 transition-all ${
-                          selectedGoal === goal.value
-                    ? "border-[#2563EB] bg-[#2563EB]/10"
-                    : "border-white/10 hover:border-[#2563EB]/30"
-                        }`}
+                        className={optionCard(selectedGoal === goal.value)}
                         whileHover={{ scale: 1.005 }}
                         whileTap={{ scale: 0.99 }}
                       >
-                        <div className="font-semibold text-[#FAFAFA]">{goal.label}</div>
-                        <div className="text-sm text-[#A3A3A3] mt-1">{goal.desc}</div>
+                        <div className="font-semibold text-[var(--color-ink)]">{goal.label}</div>
+                        <div className="mt-1 text-sm text-[var(--color-ink-mut)]">{goal.desc}</div>
                       </motion.button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Step: Account */}
               {currentId === "account" && (
                 <div>
-                  <span className="text-xs font-semibold tracking-widest text-[#A3A3A3] uppercase">
-                    Step 4 of 5
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#FAFAFA] mt-3 mb-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--color-ink-mut)]">Step 4 of 5</span>
+                  <h1 className="mb-2 mt-3 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-3xl">
                     Create your account
-                  </h2>
-                  <p className="text-[#A3A3A3] mb-8">
-                    Free forever. No credit card needed.
-                  </p>
+                  </h1>
+                  <p className="mb-8 text-[var(--color-ink-mut)]">Free forever. No credit card needed.</p>
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-medium text-[#D4D4D4] mb-1.5">Name</label>
+                      <label htmlFor="ob-name" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">Name</label>
                       <input
+                        id="ob-name"
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="Your full name"
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-[#FAFAFA] placeholder-[#525252] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]/20 transition-all"
+                        className={fieldClass}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-[#D4D4D4] mb-1.5">Email</label>
+                      <label htmlFor="ob-email" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">Email</label>
                       <input
+                        id="ob-email"
                         type="email"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="you@example.com"
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-[#FAFAFA] placeholder-[#525252] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]/20 transition-all"
+                        className={fieldClass}
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-[#D4D4D4] mb-1.5">Password</label>
+                      <label htmlFor="ob-password" className="mb-1.5 block text-sm font-medium text-[var(--color-ink-soft)]">Password</label>
                       <input
+                        id="ob-password"
                         type="password"
                         value={formData.password}
                         onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                         placeholder="At least 6 characters"
-                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/15 text-[#FAFAFA] placeholder-[#525252] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]/20 transition-all"
+                        className={fieldClass}
                       />
                     </div>
                     {createError && (
-                      <div className="p-3 rounded-xl bg-[#DC2626]/10 border border-[#DC2626]/20 text-sm text-[#FCA5A5]">
+                      <div className="flex items-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--color-bad)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-bad)_10%,transparent)] p-3 text-sm text-[var(--color-bad)]">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
                         {createError}
                       </div>
                     )}
@@ -335,74 +310,74 @@ export default function OnboardingPage() {
                 </div>
               )}
 
-              {/* Step: Confirm */}
               {currentId === "confirm" && (
                 <motion.div
-                  className="text-center py-4"
+                  className="py-4 text-center"
                   initial={{ scale: 0.8 }}
                   animate={{ scale: 1 }}
                   transition={{ type: "spring", stiffness: 100, damping: 15 }}
                 >
                   <motion.div
-                    className="w-20 h-20 rounded-full bg-[#2563EB] flex items-center justify-center mx-auto mb-6"
+                    className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--color-signal)]"
                     animate={{ rotate: [0, 5, -5, 0] }}
                     transition={{ duration: 1, delay: 0.3 }}
                   >
-                    <svg className="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
+                    <Check className="h-10 w-10 text-[var(--color-signal-ink)]" strokeWidth={2.5} />
                   </motion.div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-[#FAFAFA] mb-2">
-                    You&apos;re all set!
-                  </h2>
-                  <p className="text-[#A3A3A3] mb-4">
-                    Your daily journey begins tomorrow. Check your email for your first concept.
+                  <h1 className="mb-2 font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)] sm:text-3xl">
+                    You&apos;re all set
+                  </h1>
+                  <p className="mb-4 text-[var(--color-ink-mut)]">
+                    Your daily journey begins now. Your first concept is waiting on the dashboard.
                   </p>
-                  <div className="bg-white/5 rounded-xl backdrop-blur-sm border border-white/10 p-5 text-left space-y-2 mb-8">
+                  <div className="mb-8 space-y-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] p-5 text-left">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-[#A3A3A3]">Path</span>
-                      <span className="font-medium text-[#FAFAFA] capitalize">{selectedPath}</span>
+                      <span className="text-[var(--color-ink-mut)]">Path</span>
+                      <span className="font-medium capitalize text-[var(--color-ink)]">{selectedPath}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-[#A3A3A3]">Goal</span>
-                      <span className="font-medium text-[#FAFAFA] capitalize">
-                        {goals.find((g) => g.value === selectedGoal)?.label}
-                      </span>
+                      <span className="text-[var(--color-ink-mut)]">Goal</span>
+                      <span className="font-medium text-[var(--color-ink)]">{goals.find((g) => g.value === selectedGoal)?.label}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-[#A3A3A3]">Level</span>
-                      <span className="font-medium text-[#FAFAFA] capitalize">{experience}</span>
+                      <span className="text-[var(--color-ink-mut)]">Level</span>
+                      <span className="font-medium capitalize text-[var(--color-ink)]">{experience}</span>
                     </div>
                   </div>
                   <Link href="/dashboard">
-                    <Button size="lg" className="w-full">Go to Dashboard</Button>
+                    <Button size="lg" className="w-full">Go to dashboard</Button>
                   </Link>
                 </motion.div>
               )}
             </motion.div>
           </AnimatePresence>
 
-          {/* Navigation buttons */}
           {currentId !== "confirm" && (
-            <div className="flex items-center justify-between mt-6">
+            <div className="mt-6 flex items-center justify-between">
               <motion.button
                 onClick={goBack}
-                className="px-5 py-3 text-sm font-medium text-[#A3A3A3] hover:text-[#FAFAFA] transition-colors"
+                className="px-5 py-3 text-sm font-medium text-[var(--color-ink-mut)] transition-colors hover:text-[var(--color-ink)]"
                 whileHover={{ x: -2 }}
                 whileTap={{ scale: 0.97 }}
               >
-                &larr; Back
+                ← Back
               </motion.button>
               <motion.button
                 onClick={goNext}
                 disabled={!canProceed() || isCreating}
-                className="px-6 py-3 rounded-xl bg-[#2563EB] text-white font-semibold text-sm disabled:opacity-40 disabled:cursor-not-allowed shadow-sm hover:bg-[#1D4ED8] transition-colors flex items-center gap-2"
+                className="flex items-center gap-2 rounded-xl bg-[var(--color-signal)] px-6 py-3 text-sm font-semibold text-[var(--color-signal-ink)] shadow-[0_8px_24px_-10px_var(--color-signal)] transition-colors disabled:cursor-not-allowed disabled:opacity-40"
                 whileHover={canProceed() && !isCreating ? { scale: 1.02 } : {}}
                 whileTap={canProceed() && !isCreating ? { scale: 0.97 } : {}}
               >
                 {isCreating ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Creating...</>
-                ) : currentStep === stepKeys.length - 2 ? "Create Account" : "Continue"}
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Creating
+                  </>
+                ) : currentStep === stepKeys.length - 2 ? (
+                  "Create account"
+                ) : (
+                  "Continue"
+                )}
               </motion.button>
             </div>
           )}

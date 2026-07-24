@@ -4,16 +4,30 @@ import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import {
+  Loader2,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Sparkles,
+  X,
+  Send,
+  MessagesSquare,
+} from "lucide-react";
 import { completeLesson } from "@/server/actions/progress";
+import { pathHex } from "@/lib/theme";
+
+function LessonLoader() {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-base)]">
+      <Loader2 className="h-7 w-7 animate-spin text-[var(--color-signal)]" />
+    </div>
+  );
+}
 
 export default function LessonPageWrapper() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
-      </div>
-    }>
+    <Suspense fallback={<LessonLoader />}>
       <LessonPage />
     </Suspense>
   );
@@ -47,12 +61,12 @@ interface LessonData {
 }
 
 const sectionMap: { id: string; title: string }[] = [
-  { id: "problem", title: "The Problem" },
-  { id: "concept", title: "The Concept" },
-  { id: "internals", title: "How It Works Internally" },
-  { id: "production", title: "In Production" },
-  { id: "mistakes", title: "Common Mistakes" },
-  { id: "interview", title: "Interview Perspective" },
+  { id: "problem", title: "The problem" },
+  { id: "concept", title: "The concept" },
+  { id: "internals", title: "How it works internally" },
+  { id: "production", title: "In production" },
+  { id: "mistakes", title: "Common mistakes" },
+  { id: "interview", title: "Interview perspective" },
 ];
 
 function LessonPage() {
@@ -176,14 +190,14 @@ function LessonPage() {
       });
 
       if (!res.ok) {
-        setAiResponse("Sorry, the AI tutor is currently unavailable.");
+        setAiResponse("The AI tutor is unavailable right now. Please try again.");
         setAiLoading(false);
         return;
       }
 
       const reader = res.body?.getReader();
       if (!reader) {
-        setAiResponse("Sorry, unable to read response.");
+        setAiResponse("Couldn't read the response. Please try again.");
         setAiLoading(false);
         return;
       }
@@ -195,7 +209,7 @@ function LessonPage() {
         setAiResponse((prev) => prev + decoder.decode(value, { stream: true }));
       }
     } catch {
-      setAiResponse("Sorry, the AI tutor encountered an error.");
+      setAiResponse("The AI tutor hit an error. Please try again.");
     }
 
     setAiLoading(false);
@@ -209,25 +223,21 @@ function LessonPage() {
   };
 
   const section = sectionMap[currentSection];
+  const accent = pathHex(lesson?.concept.path.slug ?? lesson?.concept.path.title);
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-[#6366F1] animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <LessonLoader />;
 
   if (error || !lesson) {
     return (
-      <div className="min-h-screen bg-[#08090e] flex items-center justify-center">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-base)] px-4">
         <div className="text-center">
-          <p className="text-[#64748b] mb-4">{error || "Lesson not found"}</p>
+          <p className="mb-5 text-sm text-[var(--color-ink-mut)]">{error || "Lesson not found."}</p>
           <Link
             href="/dashboard"
-            className="px-6 py-3 rounded-xl bg-[#6366F1] text-white font-semibold text-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-signal)] px-6 py-3 text-sm font-semibold text-[var(--color-signal-ink)]"
           >
-            Back to Dashboard
+            <ArrowLeft className="h-4 w-4" strokeWidth={2} />
+            Back to dashboard
           </Link>
         </div>
       </div>
@@ -235,84 +245,93 @@ function LessonPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#08090e]">
-      <div className="fixed top-0 left-0 right-0 z-40 bg-[#0f1117]/90 backdrop-blur-md border-b border-[#1e2030]">
-        <div className="max-w-4xl mx-auto px-4 sm:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
-            <Link href="/dashboard" className="flex items-center gap-2 text-sm text-[#64748b] hover:text-[#e2e8f0] transition-colors">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              Back
+    <div className="min-h-[100dvh] bg-[var(--color-base)]">
+      {/* ── Top bar with progress ── */}
+      <div className="fixed inset-x-0 top-0 z-[var(--z-header)] border-b border-[var(--color-line)] bg-[color-mix(in_oklab,var(--color-base)_82%,transparent)] backdrop-blur-xl">
+        <div className="mx-auto max-w-3xl px-4 sm:px-8">
+          <div className="flex h-14 items-center justify-between gap-3 sm:h-16">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-2 text-sm text-[var(--color-ink-mut)] transition-colors hover:text-[var(--color-ink)]"
+            >
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Back</span>
             </Link>
 
-            <div className="hidden sm:flex items-center gap-3">
-              <span className="text-xs text-[#64748b] font-medium">{lesson.concept.path.title} Path</span>
-              <span className="text-[#1e2030]">|</span>
-              <span className="text-xs text-[#64748b]">{lesson.concept.title}</span>
+            <div className="hidden min-w-0 items-center gap-2.5 sm:flex">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium"
+                style={{ color: accent }}
+              >
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: accent }} />
+                {lesson.concept.path.title}
+              </span>
+              <span className="text-[var(--color-line-strong)]">/</span>
+              <span className="truncate text-xs text-[var(--color-ink-mut)]">
+                {lesson.concept.title}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-[#e2e8f0] font-semibold">{currentSection + 1}</span>
-              <span className="text-[#64748b]">/ {sectionMap.length}</span>
+            <div className="flex items-center gap-2.5">
+              <div className="hidden items-center gap-1.5 sm:flex">
+                {sectionMap.map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setCurrentSection(i)}
+                    aria-label={`Go to section ${i + 1}`}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${
+                      i === currentSection
+                        ? "w-5 bg-[var(--color-signal)]"
+                        : i < currentSection
+                        ? "w-1.5 bg-[var(--color-signal-lo)]"
+                        : "w-1.5 bg-[var(--color-line-strong)]"
+                    }`}
+                  />
+                ))}
+              </div>
+              <span className="tnum text-sm text-[var(--color-ink-mut)]">
+                <span className="font-semibold text-[var(--color-ink)]">{currentSection + 1}</span>
+                {" / "}
+                {sectionMap.length}
+              </span>
             </div>
-
-            <div className="hidden sm:flex items-center gap-1.5">
-              {sectionMap.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setCurrentSection(i)}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    i === currentSection
-                      ? "bg-[#6366F1] w-5"
-                      : i < currentSection
-                      ? "bg-[#6366F1]/40"
-                      : "bg-[#1e2030]"
-                  }`}
-                />
-              ))}
-            </div>
-
-            <div className="w-16" />
-          </div>
-          <div className="h-0.5 bg-[#1e2030]">
-            <motion.div
-              className="h-full bg-gradient-to-r from-[#6366F1] to-[#818cf8]"
-              initial={{ width: "0%" }}
-              animate={{ width: `${((currentSection + 1) / sectionMap.length) * 100}%` }}
-              transition={{ duration: 0.4 }}
-            />
           </div>
         </div>
+        <div className="h-0.5 bg-[var(--color-line)]">
+          <motion.div
+            className="h-full bg-[var(--color-signal)]"
+            initial={{ width: "0%" }}
+            animate={{ width: `${((currentSection + 1) / sectionMap.length) * 100}%` }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </div>
       </div>
-
-      <div className="pt-20 sm:pt-24 pb-20">
-        <div className="max-w-3xl mx-auto px-4 sm:px-8">
+      <div className="pb-24 pt-20 sm:pt-24">
+        <div className="mx-auto max-w-3xl px-4 sm:px-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={currentSection}
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 18 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ type: "spring", stiffness: 150, damping: 20 }}
-              className="bg-[#11131a] rounded-2xl p-8 sm:p-12 border border-[#1e2030]"
+              exit={{ opacity: 0, x: -18 }}
+              transition={{ type: "spring", stiffness: 160, damping: 22 }}
+              className="rounded-[var(--radius-2xl)] border border-[var(--color-line)] bg-[var(--color-surface)] p-7 sm:p-11"
             >
-              <span className="text-xs font-semibold tracking-widest text-[#6366F1] uppercase mb-4 block">
-                {section.title}
+              <span className="eyebrow" style={{ color: accent }}>
+                {`section ${currentSection + 1}`}
               </span>
-
-              <h2 className="text-3xl sm:text-4xl font-bold text-[#f1f5f9] mb-8 tracking-tight">
+              <h1 className="display-tight mt-3 font-display text-3xl font-semibold text-[var(--color-ink)] sm:text-4xl">
                 {section.title}
-              </h2>
+              </h1>
 
               {currentContent && (
-                <div className="space-y-5 text-base sm:text-lg text-[#94a3b8] leading-[1.8]">
+                <div className="mt-8 max-w-[65ch] space-y-5 text-[15px] leading-[1.8] text-[var(--color-ink-soft)] sm:text-base">
                   {(currentContent[section.id] || "").split("\n\n").map((para, i) => (
                     <motion.p
                       key={i}
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.1 }}
+                      transition={{ delay: i * 0.08 }}
                     >
                       {para}
                     </motion.p>
@@ -321,19 +340,20 @@ function LessonPage() {
               )}
 
               {isLastSection && (
-                <div className="mt-10 pt-8 border-t border-[#1e2030]">
-                  <h3 className="text-xl font-bold text-[#f1f5f9] mb-2 tracking-tight">
-                    Quick Quiz
-                  </h3>
-                  <p className="text-sm text-[#64748b] mb-8">
-                    Answer all 5 questions to check your understanding.
+                <div className="mt-10 border-t border-[var(--color-line)] pt-8">
+                  <h2 className="font-display text-xl font-semibold tracking-tight text-[var(--color-ink)]">
+                    Quick quiz
+                  </h2>
+                  <p className="mt-1.5 text-sm text-[var(--color-ink-mut)]">
+                    Answer all five to lock in what you just read.
                   </p>
 
-                  <div className="space-y-8">
+                  <div className="mt-7 space-y-8">
                     {lesson.quiz.map((q, qi) => (
                       <div key={qi}>
-                        <p className="font-semibold text-[#e2e8f0] mb-3">
-                          {qi + 1}. {q.question}
+                        <p className="mb-3 font-medium text-[var(--color-ink)]">
+                          <span className="tnum mr-1.5 text-[var(--color-ink-mut)]">{qi + 1}.</span>
+                          {q.question}
                         </p>
                         <div className="space-y-2">
                           {q.options.map((opt, oi) => {
@@ -341,26 +361,39 @@ function LessonPage() {
                             const isCorrect = q.correct === oi;
                             const showResultState = showResults || completed;
 
-                            let borderStyle = "border-[#1e2030]";
-                            let bgStyle = "bg-[#161a25] hover:bg-[#1a1f2e]";
-                            if (showResultState && isCorrect) { borderStyle = "border-[#22c55e]"; bgStyle = "bg-[#22c55e]/10"; }
-                            else if (showResultState && isSelected && !isCorrect) { borderStyle = "border-[#ef4444]"; bgStyle = "bg-[#ef4444]/10"; }
-                            else if (isSelected) { borderStyle = "border-[#6366F1]"; bgStyle = "bg-[#6366F1]/10"; }
+                            let cls =
+                              "border-[var(--color-line)] bg-[var(--color-surface-2)] hover:border-[var(--color-line-strong)]";
+                            if (showResultState && isCorrect)
+                              cls =
+                                "border-[color-mix(in_oklab,var(--color-ok)_50%,transparent)] bg-[color-mix(in_oklab,var(--color-ok)_12%,transparent)]";
+                            else if (showResultState && isSelected && !isCorrect)
+                              cls =
+                                "border-[color-mix(in_oklab,var(--color-bad)_50%,transparent)] bg-[color-mix(in_oklab,var(--color-bad)_12%,transparent)]";
+                            else if (isSelected)
+                              cls =
+                                "border-[color-mix(in_oklab,var(--color-signal)_45%,transparent)] bg-[color-mix(in_oklab,var(--color-signal)_10%,transparent)]";
 
                             return (
                               <motion.button
                                 key={oi}
                                 onClick={() => !showResultState && handleQuizAnswer(qi, oi)}
-                                className={`w-full text-left p-3.5 rounded-xl border text-sm transition-all ${borderStyle} ${bgStyle}`}
-                                whileHover={{ x: 2 }}
-                                whileTap={{ scale: 0.99 }}
+                                className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors ${cls}`}
+                                whileHover={!showResultState ? { x: 2 } : undefined}
+                                whileTap={!showResultState ? { scale: 0.99 } : undefined}
                               >
-                                <span className="text-[#475569] mr-2">
-                                  {String.fromCharCode(65 + oi)}.
+                                <span className="tnum shrink-0 font-mono text-xs text-[var(--color-ink-faint)]">
+                                  {String.fromCharCode(65 + oi)}
                                 </span>
-                                <span className={isSelected ? "text-[#e2e8f0]" : "text-[#94a3b8]"}>
+                                <span
+                                  className={
+                                    isSelected ? "text-[var(--color-ink)]" : "text-[var(--color-ink-soft)]"
+                                  }
+                                >
                                   {opt}
                                 </span>
+                                {showResultState && isCorrect && (
+                                  <Check className="ml-auto h-4 w-4 shrink-0 text-[var(--color-ok)]" strokeWidth={2.5} />
+                                )}
                               </motion.button>
                             );
                           })}
@@ -373,61 +406,57 @@ function LessonPage() {
                     <motion.button
                       onClick={() => setShowResults(true)}
                       disabled={!allAnswered}
-                      className="mt-8 px-8 py-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#818cf8] text-white font-semibold text-base disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/30"
-                      whileHover={allAnswered ? { scale: 1.02 } : {}}
-                      whileTap={allAnswered ? { scale: 0.97 } : {}}
+                      className="mt-8 rounded-xl bg-[var(--color-signal)] px-7 py-3 text-sm font-semibold text-[var(--color-signal-ink)] shadow-[var(--shadow-signal)] disabled:cursor-not-allowed disabled:opacity-40"
+                      whileHover={allAnswered ? { y: -1 } : undefined}
+                      whileTap={allAnswered ? { scale: 0.975 } : undefined}
                     >
-                      Check Answers
+                      Check answers
                     </motion.button>
                   ) : (
                     <motion.div
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-8 p-6 rounded-xl bg-[#161a25] border border-[#1e2030]"
+                      className="mt-8 flex items-center gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] p-5"
                     >
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#6366F1] to-[#818cf8] flex items-center justify-center text-white text-xs font-bold shadow-lg shadow-indigo-500/20">
-                          {correctCount}
+                      <span className="tnum flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-signal)] font-mono text-sm font-bold text-[var(--color-signal-ink)]">
+                        {correctCount}
+                      </span>
+                      <div>
+                        <div className="tnum font-semibold text-[var(--color-ink)]">
+                          {correctCount}/{lesson.quiz.length} correct
                         </div>
-                        <div>
-                          <span className="font-bold text-[#f1f5f9]">
-                            {correctCount}/{lesson.quiz.length} correct
-                          </span>
-                          <span className="text-[#64748b] text-sm ml-2">
-                            +{correctCount * 4} XP
-                          </span>
+                        <div className="tnum text-sm text-[var(--color-ink-mut)]">
+                          +{correctCount * 4} XP from the quiz
                         </div>
                       </div>
                     </motion.div>
                   )}
 
-                  <div className="mt-10 pt-8 border-t border-[#1e2030]">
-                    <h3 className="text-xl font-bold text-[#f1f5f9] mb-4 tracking-tight">
-                      One Minute Summary
-                    </h3>
-                    <div className="p-6 rounded-xl bg-[#161a25] border border-[#1e2030]">
-                      <p className="text-[#94a3b8] leading-relaxed">
+                  <div className="mt-10 border-t border-[var(--color-line)] pt-8">
+                    <h2 className="mb-4 font-display text-xl font-semibold tracking-tight text-[var(--color-ink)]">
+                      One-minute summary
+                    </h2>
+                    <div className="rounded-xl border border-[color-mix(in_oklab,var(--color-signal)_22%,transparent)] bg-[color-mix(in_oklab,var(--color-signal)_7%,transparent)] p-6">
+                      <p className="leading-relaxed text-[var(--color-ink-soft)]">
                         {currentContent?.summary || "No summary available."}
                       </p>
                     </div>
                   </div>
 
-                  {/* Community Explanations */}
-                  <div className="mt-10 pt-8 border-t border-[#1e2030]">
-                    <h3 className="text-xl font-bold text-[#f1f5f9] mb-4 tracking-tight">
-                      Community Explanations
-                    </h3>
-                    <div x-data="{ showForm: false }">
-                      <textarea
-                        placeholder="Write your own explanation of this concept..."
-                        className="w-full p-4 rounded-xl bg-[#161a25] border border-[#1e2030] text-sm text-[#e2e8f0] placeholder-[#475569] focus:outline-none focus:border-[#6366F1]/50 min-h-[100px] resize-none"
-                      />
-                      <div className="flex items-center justify-end mt-3 gap-3">
-                        <span className="text-xs text-[#475569]">Help others understand</span>
-                        <button className="px-4 py-2 rounded-xl bg-[#6366F1] text-white text-sm font-medium hover:bg-[#4f46e5] transition-colors">
-                          Post Explanation
-                        </button>
-                      </div>
+                  {/* Community explanations */}
+                  <div className="mt-10 border-t border-[var(--color-line)] pt-8">
+                    <h2 className="mb-4 font-display text-xl font-semibold tracking-tight text-[var(--color-ink)]">
+                      Community explanations
+                    </h2>
+                    <textarea
+                      placeholder="Explain this concept in your own words…"
+                      className="min-h-[100px] w-full resize-none rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-2)] p-4 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-faint)] focus:border-[color-mix(in_oklab,var(--color-signal)_45%,transparent)] focus:outline-none"
+                    />
+                    <div className="mt-3 flex items-center justify-end gap-3">
+                      <span className="text-xs text-[var(--color-ink-faint)]">Help the next reader</span>
+                      <button className="rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface-2)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:border-[var(--color-signal)]">
+                        Post explanation
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -435,74 +464,88 @@ function LessonPage() {
             </motion.div>
           </AnimatePresence>
 
-          <div className="flex items-center justify-between mt-8">
+          {/* ── Section nav ── */}
+          <div className="mt-8 flex items-center justify-between">
             <motion.button
               onClick={handlePrev}
               disabled={currentSection === 0}
-              className="px-6 py-3 rounded-xl text-sm font-medium text-[#64748b] hover:text-[#e2e8f0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-              whileHover={{ x: -2 }}
-              whileTap={{ scale: 0.97 }}
+              className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-medium text-[var(--color-ink-mut)] transition-colors hover:text-[var(--color-ink)] disabled:cursor-not-allowed disabled:opacity-30"
+              whileHover={currentSection !== 0 ? { x: -2 } : undefined}
+              whileTap={currentSection !== 0 ? { scale: 0.97 } : undefined}
             >
-              &larr; Previous
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+              Previous
             </motion.button>
 
             {!isLastSection ? (
               <motion.button
                 onClick={handleNext}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#818cf8] text-white font-medium text-sm shadow-lg shadow-indigo-500/30"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-signal)] px-6 py-3 text-sm font-semibold text-[var(--color-signal-ink)] shadow-[var(--shadow-signal)]"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.975 }}
               >
-                Next &rarr;
+                Next
+                <ArrowRight className="h-4 w-4" strokeWidth={2} />
               </motion.button>
             ) : (
               <motion.button
                 onClick={handleComplete}
                 disabled={completed || submitting}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#22c55e] to-[#4ade80] text-white font-semibold text-sm shadow-lg shadow-green-500/30 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-signal)] px-6 py-3 text-sm font-semibold text-[var(--color-signal-ink)] shadow-[var(--shadow-signal)] disabled:cursor-not-allowed disabled:opacity-50"
+                whileHover={!completed && !submitting ? { y: -1 } : undefined}
+                whileTap={!completed && !submitting ? { scale: 0.975 } : undefined}
               >
                 {submitting ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</>
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> Saving
+                  </>
                 ) : completed ? (
-                  "\u2713 Completed"
+                  <>
+                    <Check className="h-4 w-4" strokeWidth={2.5} /> Completed
+                  </>
                 ) : (
-                  "Mark Complete"
+                  "Mark complete"
                 )}
               </motion.button>
             )}
           </div>
         </div>
       </div>
-
-      {/* AI Tutor */}
-      <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-30">
+      {/* ── AI tutor dock ── */}
+      <div className="fixed bottom-5 right-5 z-[var(--z-sticky)] flex flex-col items-end gap-2.5 sm:bottom-6 sm:right-6">
         {!aiMode && (
           <>
             <motion.button
               onClick={() => openAITutor("simple")}
-              className="px-5 py-3 rounded-xl bg-[#11131a] shadow-lg border border-[#1e2030] text-sm font-medium text-[#e2e8f0] hover:border-[#6366F1]/30 transition-colors"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-ink-soft)] shadow-[var(--shadow-lift)] transition-colors hover:border-[var(--color-signal)] hover:text-[var(--color-ink)]"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.96 }}
             >
-              Explain Like I&apos;m 12
+              <Sparkles className="h-4 w-4 text-[var(--color-signal)]" strokeWidth={1.75} />
+              Explain simply
             </motion.button>
             <motion.button
               onClick={() => openAITutor("deep")}
-              className="px-5 py-3 rounded-xl bg-[#11131a] shadow-lg border border-[#1e2030] text-sm font-medium text-[#e2e8f0] hover:border-[#6366F1]/30 transition-colors"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-ink-soft)] shadow-[var(--shadow-lift)] transition-colors hover:border-[var(--color-signal)] hover:text-[var(--color-ink)]"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.96 }}
             >
-              Go Deeper
+              <ArrowRight className="h-4 w-4 text-[var(--color-signal)]" strokeWidth={1.75} />
+              Go deep
             </motion.button>
             <motion.button
-              onClick={() => window.open(`/api/ai/debate?topic=${encodeURIComponent(lesson?.concept?.title || "")}`, "_blank")}
-              className="px-5 py-3 rounded-xl bg-[#11131a] shadow-lg border border-[#1e2030] text-sm font-medium text-[#e2e8f0] hover:border-[#6366F1]/30 transition-colors"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              onClick={() =>
+                window.open(
+                  `/api/ai/debate?topic=${encodeURIComponent(lesson?.concept?.title || "")}`,
+                  "_blank"
+                )
+              }
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line-strong)] bg-[var(--color-surface)] px-4 py-2.5 text-sm font-medium text-[var(--color-ink-soft)] shadow-[var(--shadow-lift)] transition-colors hover:border-[var(--color-signal)] hover:text-[var(--color-ink)]"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.96 }}
             >
-              Debate Mode
+              <MessagesSquare className="h-4 w-4 text-[var(--color-signal)]" strokeWidth={1.75} />
+              Debate mode
             </motion.button>
           </>
         )}
@@ -510,27 +553,31 @@ function LessonPage() {
         <AnimatePresence>
           {aiMode && (
             <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.95 }}
+              initial={{ opacity: 0, y: 12, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="w-80 p-4 rounded-xl bg-[#161a25] border border-[#1e2030] shadow-2xl"
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ type: "spring", stiffness: 280, damping: 26 }}
+              className="glass w-[min(20rem,calc(100vw-2.5rem))] rounded-[var(--radius-xl)] p-4 shadow-[var(--shadow-lift)]"
             >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-[#6366F1] uppercase tracking-wider">
-                  AI Tutor — {aiMode === "simple" ? "Simple" : "Deep"}
+              <div className="mb-3 flex items-center justify-between">
+                <span className="eyebrow">
+                  AI tutor · {aiMode === "simple" ? "simple" : "deep"}
                 </span>
                 <button
-                  onClick={() => { setAiMode(null); setAiResponse(""); setAiQuestion(""); }}
-                  className="text-[#64748b] hover:text-[#e2e8f0] transition-colors"
+                  onClick={() => {
+                    setAiMode(null);
+                    setAiResponse("");
+                    setAiQuestion("");
+                  }}
+                  aria-label="Close tutor"
+                  className="text-[var(--color-ink-mut)] transition-colors hover:text-[var(--color-ink)]"
                 >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="h-4 w-4" strokeWidth={2} />
                 </button>
               </div>
 
               {aiResponse && (
-                <div className="mb-3 p-3 rounded-lg bg-[#11131a] text-sm text-[#94a3b8] leading-relaxed max-h-40 overflow-y-auto">
+                <div className="mb-3 max-h-40 overflow-y-auto rounded-lg border border-[var(--color-line)] bg-[var(--color-base)] p-3 text-sm leading-relaxed text-[var(--color-ink-soft)]">
                   {aiResponse}
                 </div>
               )}
@@ -541,16 +588,23 @@ function LessonPage() {
                   type="text"
                   value={aiQuestion}
                   onChange={(e) => setAiQuestion(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") handleAskAI(); }}
-                  placeholder="Ask about this concept..."
-                  className="flex-1 px-3 py-2 rounded-lg bg-[#11131a] border border-[#1e2030] text-sm text-[#e2e8f0] placeholder-[#475569] focus:outline-none focus:border-[#6366F1]/50"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleAskAI();
+                  }}
+                  placeholder="Ask about this concept…"
+                  className="flex-1 rounded-lg border border-[var(--color-line)] bg-[var(--color-base)] px-3 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-faint)] focus:border-[color-mix(in_oklab,var(--color-signal)_45%,transparent)] focus:outline-none"
                 />
                 <button
                   onClick={handleAskAI}
                   disabled={aiLoading || !aiQuestion.trim()}
-                  className="px-3 py-2 rounded-lg bg-[#6366F1] text-white text-sm font-medium disabled:opacity-50"
+                  aria-label="Ask the tutor"
+                  className="flex items-center justify-center rounded-lg bg-[var(--color-signal)] px-3 py-2 text-[var(--color-signal-ink)] disabled:opacity-50"
                 >
-                  {aiLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ask"}
+                  {aiLoading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" strokeWidth={2} />
+                  )}
                 </button>
               </div>
             </motion.div>
@@ -558,40 +612,49 @@ function LessonPage() {
         </AnimatePresence>
       </div>
 
+      {/* ── Completion modal ── */}
       <AnimatePresence>
-        {completed && (
+        {completed && showResults && (
           <motion.div
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="bg-[#11131a] rounded-2xl p-8 sm:p-10 max-w-md w-full text-center border border-[#1e2030] shadow-2xl"
-              initial={{ scale: 0.8, opacity: 0 }}
+              className="ring-grad w-full max-w-md overflow-hidden p-[1px]"
+              initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 260, damping: 24 }}
             >
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#22c55e] to-[#4ade80] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-green-500/30">
-                <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <h3 className="text-2xl font-bold text-[#f1f5f9] mb-2">Lesson Complete!</h3>
-              <p className="text-[#64748b] mb-2">
-                You earned <span className="font-semibold text-[#818cf8]">+{completionResult?.xpEarned || 10} XP</span> for today.
-              </p>
-              {completionResult && (
-                <p className="text-xs text-[#475569] mb-8">
-                  {completionResult.quizScore}/{completionResult.quizTotal} quiz correct &middot; Streak: {completionResult.currentStreak} days
+              <div className="dotgrid rounded-[calc(var(--radius-2xl)-1px)] bg-[var(--color-surface)] p-8 text-center sm:p-10">
+                <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--color-signal)] shadow-[var(--shadow-signal)]">
+                  <Check className="h-8 w-8 text-[var(--color-signal-ink)]" strokeWidth={2.5} />
+                </div>
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-[var(--color-ink)]">
+                  Concept locked in
+                </h2>
+                <p className="mt-2 text-[var(--color-ink-mut)]">
+                  You earned{" "}
+                  <span className="font-semibold text-[var(--color-signal-hi)]">
+                    +{completionResult?.xpEarned || 10} XP
+                  </span>{" "}
+                  today.
                 </p>
-              )}
-              <Link
-                href="/dashboard"
-                className="block w-full py-3.5 rounded-xl bg-gradient-to-r from-[#6366F1] to-[#818cf8] text-white font-semibold shadow-lg shadow-indigo-500/30"
-              >
-                Back to Dashboard
-              </Link>
+                {completionResult && (
+                  <p className="tnum mt-1 text-xs text-[var(--color-ink-faint)]">
+                    {completionResult.quizScore}/{completionResult.quizTotal} quiz correct ·{" "}
+                    {completionResult.currentStreak} day streak
+                  </p>
+                )}
+                <Link
+                  href="/dashboard"
+                  className="mt-8 block w-full rounded-xl bg-[var(--color-signal)] py-3.5 font-semibold text-[var(--color-signal-ink)] shadow-[var(--shadow-signal)]"
+                >
+                  Back to dashboard
+                </Link>
+              </div>
             </motion.div>
           </motion.div>
         )}
